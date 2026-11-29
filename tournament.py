@@ -51,8 +51,6 @@ def configure_engine(engine: chess.engine.SimpleEngine, threads: int, hash_mb: i
         supported["Threads"] = threads
     if "Hash" in engine.options:
         supported["Hash"] = hash_mb
-    if "Ponder" in engine.options:
-        supported["Ponder"] = False
     if supported:
         engine.configure(supported)
     engine.ping()
