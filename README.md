@@ -8,25 +8,26 @@ PocketLinux is a standalone iPad app. It is not a hosted website and does not re
 2. Download **PocketLinux.ipa** from the release named **PocketLinux for iPad (latest)**.
 3. Import the unsigned IPA into SideStore. SideStore signs it with your Apple development certificate when installing.
 
-The release is replaced after every successful build from `main`, so it contains only the latest IPA. Older IPA releases are removed automatically.
+The release is replaced after every successful build from `main`, so it contains only the latest IPA. The IPA is designed to remain below 20 MB; the larger Linux operating-system image is downloaded separately on first launch.
 
-The app targets iPadOS 15 or later. The IPA is unsigned; it is not an App Store-signed release.
+## Linux desktop
 
-## How Linux runs
+PocketLinux uses the v86 x86 emulator and the official SliTaz Core i486 live ISO. SliTaz Core is a lightweight 32-bit Linux distribution with a GTK3 graphical desktop, system tools and an installer. The official image is approximately 55 MB.
 
-- The app launches its Linux virtual machine automatically.
-- The x86 Linux virtual machine runs locally on the iPad using the bundled v86 emulator runtime.
-- The first launch needs an internet connection to download the emulator and Linux image. These assets are cached for later offline launches.
-- Guest internet access uses the configured relay when the iPad is online. It is unavailable when the iPad is offline.
+- The app downloads the ISO directly from the SliTaz project mirror through its native iOS resource handler.
+- The ISO is stored in the app's Application Support directory, so later launches can use it offline.
+- The guest is configured with 256 MB RAM to meet the SliTaz Core live desktop's memory requirements.
+- First launch needs an internet connection and enough free storage for the ISO.
+- Guest internet access uses the configured v86 relay when the iPad is online.
+- The Linux desktop is x86 emulation, not a native ARM64 Linux kernel.
 
-## Current technical limitations
+## Current limitations
 
-- This is an x86 virtual machine running inside the iPad app, not a native ARM64 Linux kernel.
-- The included Linux image is a small demonstration system, not a full Ubuntu desktop.
-- Guest filesystem persistence is not implemented yet.
-- Performance and available memory depend on the iPad model and iPadOS.
-- Keep the app in the foreground while Linux is running.
+- The i486 desktop ISO is lightweight, but applications inside the virtual machine may run slowly because x86 is being emulated on iPad.
+- Guest filesystem persistence beyond the downloaded live ISO is not implemented yet.
+- The Linux desktop boot and interactive input still require validation on a physical iPad.
+- Keep the app in the foreground while the virtual machine is running.
 
 ## Build
 
-GitHub Actions builds an unsigned iPad IPA on every push to `main`, then publishes it as the single current GitHub Release asset. The workflow also disables the obsolete GitHub Pages site and attempts to remove its old deployment entries.
+GitHub Actions builds an unsigned iPad IPA on every push to `main`, checks that the IPA is at most 20 MB, and publishes it as the single current GitHub Release asset. The operating-system ISO is not bundled into the IPA.
