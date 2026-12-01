@@ -121,7 +121,23 @@ async function bootLinux() {
   setBoot("Starting PocketLinux", "Loading Linux directly on this device…", 2);
   try {
     const files = {};
-    for (let i = 0; i < ASSETS.length; i++) files[ASSETS[i].key] = await localAsset(ASSETS[i], i);
+    let completedAssets = 0;
+    const totalAssets = ASSETS.length;
+    // v86 can fetch the ISO directly from the native URL scheme. Do not first
+    // copy a 55 MB ISO into a JavaScript Blob and then into another object URL.
+    // The native handler keeps the ISO on disk and streams it to v86 on demand.
+    const assetTasks = ASSETS.map(async (asset, index) => {
+      if (asset.key === "linux-slitaz") {
+        files[asset.key] = asset.url;
+        return;
+      }
+      files[asset.key] = await localAsset(asset, index);
+      completedAssets += 1;
+      const percent = 8 + Math.round(completedAssets / (totalAssets - 1) * 42);
+      setBoot("Preparing Linux", "Loaded " + completedAssets + " of " + (totalAssets - 1) + " emulator components…", percent);
+    });
+    await Promise.all(assetTasks);
+    setBoot("Loading emulator", "Preparing the virtual CPU…", 54);
     await loadV86(files.runtime);
     setBoot("Booting Linux", "Starting the virtual computer…", 92);
     const screen = $("screenContainer");
