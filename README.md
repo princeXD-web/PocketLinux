@@ -15,6 +15,6 @@ GitHub Actions builds an unsigned iPad IPA from the `main` branch. Download the 
 
 ## Current implementation status
 
-The app has been narrowed to Linux only. The Linux configuration and native interface are present, but **Linux does not boot yet**: upstream QEMU built for iOS ARM64 with TCI, the Linux boot-media pipeline, guest graphics, virtual storage, and keyboard input are not integrated. This build is not a working Linux emulator.
+The app has been narrowed to Linux only. Native configuration and durable disk provisioning are implemented. On first Run, PocketLinux creates a sparse raw disk image in Application Support; subsequent launches reuse the same image. The image is only grown, never silently truncated, so guest files survive app relaunches. **Linux still does not boot yet**: the QEMU iOS runtime, Linux kernel/initrd boot path, guest graphics and keyboard bridge are not integrated. This build is not yet a working Linux emulator.
 
-The next implementation milestone is building upstream QEMU for iOS ARM64 with TCI enabled and integrating its system-emulation API and connecting its lifecycle, display, storage, and input to the SwiftUI frontend. A successful CI IPA build alone does not prove Linux boots; that must also be tested on a physical iPad.
+The Run Linux Desktop action now prepares/reuses the persistent guest disk and reports the missing runtime honestly. The next milestone is compiling the pinned TCTI QEMU fork and its dependencies for iOS ARM64, then linking its in-process launcher and connecting lifecycle, display, storage, keyboard input and snapshot-based resume. A successful CI IPA build alone does not prove Linux boots; that must also be tested on a physical iPad.
