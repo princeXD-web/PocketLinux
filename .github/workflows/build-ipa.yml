@@ -24,7 +24,7 @@ jobs:
           cp index.html app.js styles.css manifest.webmanifest icon.svg sw.js ios/www/
 
       - name: Generate Xcode project
-        run: xcodegen generate --spec ios/project.yml --project ios/PocketLinux.xcodeproj
+        run: xcodegen generate --spec ios/project.yml --project ios
 
       - name: Build for iPad (unsigned; SideStore signs on install)
         run: |
