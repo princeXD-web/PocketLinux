@@ -1,39 +1,31 @@
-# PocketLinux
+# PocketLinux for iPad
 
-PocketLinux launches its Linux virtual machine automatically when the app opens. It runs locally in a browser view using [v86](https://github.com/copy/v86); it is not a cloud Linux session.
+PocketLinux is an iPad app. It is not a hosted website and does not require Safari or a browser tab.
 
-## iPad IPA build
+## Install the app
 
-Every push to `main` and every manual workflow run builds an iPad IPA using GitHub Actions. Open the repository's **Actions** tab, select **Build PocketLinux IPA**, open the successful run, and download the `PocketLinux-iPad-IPA` artifact. Import that IPA into SideStore; SideStore signs it with your Apple development certificate when installing.
+1. Open the repository's **Actions** tab.
+2. Select **Build PocketLinux IPA** and open the latest successful run.
+3. Download the `PocketLinux-iPad-IPA` artifact.
+4. Import the unsigned IPA into SideStore. SideStore signs it with your Apple development certificate when installing.
 
-The generated IPA is an unsigned build artifact, not an App Store-signed release. The app targets iPadOS 15 or later.
+The app targets iPadOS 15 or later. The IPA is unsigned; it is not an App Store-signed release.
 
-## Automatic internet behaviour
+## How Linux runs
 
-- The virtual network device is always attached to Linux.
-- When the iPad has an internet connection, Linux can use the configured network relay.
-- When the iPad has no internet connection, guest internet access is unavailable automatically.
-- There is no Offline/Online switch or manual network mode.
+- The app launches its Linux virtual machine automatically.
+- The x86 Linux virtual machine runs locally on the iPad using the bundled v86 emulator runtime.
+- The first launch needs an internet connection to download the emulator and Linux image. These assets are cached for later offline launches.
+- Guest internet access uses the configured relay when the iPad is online. It is unavailable when the iPad is offline.
 
-The relay is a shared third-party service (`wss://relay.widgetry.org/`). It is not operated by PocketLinux; avoid sensitive accounts and private data over it.
+## Current technical limitations
 
-## Offline launch
-
-The first launch must be online so PocketLinux can download and cache its emulator runtime, WebAssembly CPU, BIOS files and Linux image. Later launches can boot using saved app storage without internet. iPadOS can clear app data if the app is removed or storage is reclaimed.
-
-## Current limitations
-
-- This is a browser-based x86 emulator, not native ARM64 Linux.
-- The included small Linux image is a demonstration image, not a full Ubuntu desktop.
+- This is an x86 virtual machine running inside the iPad app, not a native ARM64 Linux kernel.
+- The included Linux image is a small demonstration system, not a full Ubuntu desktop.
 - Guest filesystem persistence is not implemented yet.
-- v86 does not emulate a 64-bit guest kernel or multiple CPU cores.
-- Performance depends on the iPad. Keep PocketLinux in the foreground while Linux is running.
-- The IPA is built automatically by GitHub Actions; it has not yet been physically tested on an iPad.
+- Performance and available memory depend on the iPad model and iPadOS.
+- Keep the app in the foreground while Linux is running.
 
-## GitHub Pages website
+## Build
 
-The repository includes an automatic GitHub Pages deployment workflow. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. After that, every push to `main` publishes the website automatically.
-
-Website URL: https://princexd-web.github.io/PocketLinux/
-
-Open the URL in Safari. Linux starts automatically. The web version also supports Add to Home Screen. The first launch must be online to download the emulator and Linux image; later launches can use the saved files offline.
+GitHub Actions builds an unsigned iPad IPA on every push to `main`. The workflow packages the SwiftUI app and its local Linux interface resources into the IPA.
