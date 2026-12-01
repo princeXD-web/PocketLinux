@@ -2,3 +2,8 @@
 	path = third-party/qemu
 	url = https://github.com/tctiSH/qemu.git
 	branch = tctish-edition
+
+[submodule "third-party/tctish-build"]
+	path = third-party/tctish-build
+	url = https://github.com/tctiSH/tctiSH.git
+	branch = main
