@@ -117,7 +117,7 @@ struct PocketLinuxRootView: View {
             Circle().fill(PocketPalette.mint).frame(width: 7, height: 7)
             Text("Native iPad interface")
             Spacer()
-            Text("LINUX ENGINE IN PROGRESS")
+            Text("QEMU TCTI • LINUX CONSOLE")
                 .kerning(0.8)
         }
         .font(.system(size: 9, weight: .semibold, design: .rounded))
