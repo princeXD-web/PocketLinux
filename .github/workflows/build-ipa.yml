@@ -33,6 +33,15 @@ jobs:
           done
           gh api --method DELETE "repos/$GITHUB_REPOSITORY/environments/github-pages" || true
 
+      - name: Download Linux image into the app bundle
+        run: |
+          mkdir -p ios/PocketLinux/www/assets
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+            "https://i.copy.sh/linux.iso" \
+            --output ios/PocketLinux/www/assets/linux.iso
+          test "$(stat -f%z ios/PocketLinux/www/assets/linux.iso)" -gt 1000000
+          file ios/PocketLinux/www/assets/linux.iso
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -61,6 +70,8 @@ jobs:
           test -s "$APP_PATH/www/index.html"
           test -s "$APP_PATH/www/app.js"
           test -s "$APP_PATH/www/styles.css"
+          test -s "$APP_PATH/www/assets/linux.iso"
+          test "$(stat -f%z "$APP_PATH/www/assets/linux.iso")" -gt 1000000
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/PocketLinux.app
           cd build/ipa
