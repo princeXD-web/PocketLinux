@@ -183,8 +183,5 @@ $("fullscreenButton").addEventListener("click", async () => {
 });
 window.addEventListener("online", updateConnection);
 window.addEventListener("offline", updateConnection);
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
-}
 updateConnection();
 bootLinux();
