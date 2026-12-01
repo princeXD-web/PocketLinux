@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141d">
+  <meta name="description" content="PocketLinux: an offline-first Linux PC emulator for iPad and the web.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>PocketLinux</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="PocketLinux home"><span class="brand-mark">P</span><span>Pocket<span class="brand-light">Linux</span></span></a>
+      <div class="top-actions">
+        <span id="connectionBadge" class="connection-badge"><i></i><span>Checking connection</span></span>
+        <button id="installButton" class="icon-button" type="button" hidden>Install</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="homeView" class="home-view">
+        <div class="hero">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> LOCAL LINUX EMULATOR</div>
+          <h1>Your Linux workspace.<br><span>Inside your iPad.</span></h1>
+          <p class="hero-copy">Boot a small Linux environment directly in Safari. Prepare it once, then use the cached emulator and system image offline.</p>
+          <div class="hero-actions">
+            <button id="startButton" class="primary-button" type="button"><span class="play-icon">▶</span> Start Linux</button>
+            <button id="prepareButton" class="secondary-button" type="button">↓ Prepare for offline</button>
+          </div>
+          <div class="progress-wrap" id="progressWrap" hidden>
+            <div class="progress-heading"><span id="progressLabel">Preparing PocketLinux…</span><span id="progressPercent">0%</span></div>
+            <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+          </div>
+          <p id="statusText" class="status-text" role="status">Ready. Prepare offline while connected to Wi-Fi for the first launch.</p>
+        </div>
+
+        <section class="setup-grid" aria-label="System settings">
+          <article class="setup-card">
+            <div class="card-icon">⌁</div>
+            <div class="card-content">
+              <h2>Network mode</h2>
+              <p id="networkDescription">Offline mode keeps the guest disconnected from external networks.</p>
+              <label class="switch-row"><span><strong id="networkModeLabel">Offline</strong><small>Change before starting Linux</small></span><input id="networkToggle" type="checkbox" role="switch"><span class="switch"></span></label>
+            </div>
+          </article>
+          <article class="setup-card">
+            <div class="card-icon">▣</div>
+            <div class="card-content">
+              <h2>Local system files</h2>
+              <p id="cacheStatus">Emulator and Linux image have not been saved for offline use yet.</p>
+              <div class="cache-line"><span class="cache-dot" id="cacheDot"></span><span id="cacheLabel">Not prepared</span></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="notice-card">
+          <div class="notice-icon">i</div>
+          <div><strong>Know what this version does</strong><p>This first build boots a lightweight 32-bit Linux image in a browser-based x86 emulator. It is a real Linux guest, but not a full Ubuntu desktop. Emulation is demanding on an iPad 9, and online guest networking uses a community relay.</p></div>
+        </section>
+      </section>
+
+      <section id="machineView" class="machine-view" hidden>
+        <div class="machine-toolbar">
+          <div><span class="live-dot"></span><strong>PocketLinux</strong><span id="machineMode" class="mode-pill">OFFLINE</span></div>
+          <div class="machine-actions">
+            <button id="keyboardButton" class="toolbar-button" type="button">Keyboard</button>
+            <button id="fullscreenButton" class="toolbar-button" type="button">Full screen</button>
+            <button id="stopButton" class="stop-button" type="button">Stop</button>
+          </div>
+        </div>
+        <div id="screenFrame" class="screen-frame">
+          <div id="screenContainer" class="screen-container" tabindex="0" aria-label="Linux virtual machine screen">
+            <div class="screen-text"></div>
+            <canvas class="screen-canvas" style="display:none"></canvas>
+          </div>
+          <div id="screenPlaceholder" class="screen-placeholder"><div class="loader"></div><strong>Starting Linux</strong><span>The virtual machine is booting on this iPad.</span></div>
+        </div>
+        <div class="keyboard-panel" id="keyboardPanel" hidden>
+          <div class="keyboard-head"><span>Send text to Linux</span><button id="closeKeyboardButton" type="button" aria-label="Close keyboard">×</button></div>
+          <div class="keyboard-entry"><input id="terminalInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command, e.g. help"><button id="sendKeyButton" type="button">Send</button></div>
+          <p>Tap the Linux screen to focus it. The command box sends text to the emulated keyboard.</p>
+        </div>
+        <p class="machine-footnote">Linux runs locally in this browser tab. Keep this tab open while the VM is running.</p>
+      </section>
+    </main>
+    <footer><span>POCKETLINUX · EARLY DEVELOPMENT</span><a href="https://github.com/princeXD-web/PocketLinux" target="_blank" rel="noreferrer">Source code ↗</a></footer>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
