@@ -9,11 +9,13 @@ const ASSETS = [
   { key: "vga", url: `https://raw.githubusercontent.com/copy/v86/${V86_REV}/bios/vgabios.bin`, name: "display BIOS" },
   { key: "linux", url: `https://raw.githubusercontent.com/copy/images/${IMAGES_REV}/linux.iso`, name: "Linux system image" }
 ];
-const CACHE_NAME = "pocketlinux-assets-v2";
+const CACHE_NAME = "pocketlinux-assets-v3";
+const DB_NAME = "PocketLinuxAssets";
 const $ = (id) => document.getElementById(id);
 let vm = null;
 let objectUrls = [];
 let starting = false;
+let assetDbPromise;
 
 function setBoot(title, message, percent, failed = false) {
   $("bootTitle").textContent = title;
@@ -28,19 +30,63 @@ function updateConnection() {
   $("connectionDot").classList.toggle("online", connected);
   $("connectionText").textContent = connected ? "Internet connected" : "No internet · offline";
 }
+function openAssetDb() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("Persistent offline storage is unavailable on this device."));
+  if (!assetDbPromise) {
+    assetDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains("assets")) request.result.createObjectStore("assets");
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open offline storage."));
+    });
+  }
+  return assetDbPromise;
+}
+async function readSavedAsset(key) {
+  if ("caches" in window) {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const response = await cache.match(key);
+      if (response) return await response.blob();
+    } catch (_) {}
+  }
+  const db = await openAssetDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("assets", "readonly").objectStore("assets").get(key);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function saveAsset(key, blob) {
+  if ("caches" in window) {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(key, new Response(blob));
+    } catch (_) {}
+  }
+  const db = await openAssetDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("assets", "readwrite");
+    transaction.objectStore("assets").put(blob, key);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error("Could not save an offline Linux file."));
+  });
+}
 async function localAsset(asset, index) {
-  const cache = await caches.open(CACHE_NAME);
-  let response = await cache.match(asset.url);
-  if (!response) {
+  let blob = await readSavedAsset(asset.key);
+  if (!blob) {
     if (!navigator.onLine) {
-      throw new Error("This device has not downloaded the " + asset.name + " yet. Connect to Wi-Fi once, open PocketLinux, and it will save the files automatically for offline use.");
+      throw new Error("The " + asset.name + " has not been downloaded yet. Connect to Wi-Fi once and open PocketLinux; it will save the Linux files for offline use.");
     }
     setBoot("Preparing Linux", "Downloading " + asset.name + "…", Math.round(index / ASSETS.length * 85));
-    response = await fetch(asset.url, { mode: "cors" });
+    const response = await fetch(asset.url, { mode: "cors" });
     if (!response.ok || response.type === "opaque") throw new Error("Could not download " + asset.name + ". Check your internet connection and retry.");
-    await cache.put(asset.url, response.clone());
+    blob = await response.blob();
+    await saveAsset(asset.key, blob);
   }
-  const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
   objectUrls.push(objectUrl);
   return objectUrl;
@@ -63,7 +109,6 @@ async function bootLinux() {
   $("keyboardPanel").hidden = true;
   setBoot("Starting PocketLinux", "Loading Linux directly on this device…", 2);
   try {
-    if (!("caches" in window)) throw new Error("Offline storage is not available in this browser. Open PocketLinux in Safari over HTTPS.");
     const files = {};
     for (let i = 0; i < ASSETS.length; i++) files[ASSETS[i].key] = await localAsset(ASSETS[i], i);
     await loadV86(files.runtime);
@@ -82,10 +127,7 @@ async function bootLinux() {
       bios: { url: files.bios },
       vga_bios: { url: files.vga },
       cdrom: { url: files.linux },
-      net_device: {
-        type: "ne2k",
-        relay_url: "wss://relay.widgetry.org/"
-      },
+      net_device: { type: "ne2k", relay_url: "wss://relay.widgetry.org/" },
       autostart: true,
       disable_speaker: true
     });
