@@ -21,8 +21,8 @@ struct NativeVMDetailView: View {
                         Spacer()
                     }.padding(.top, 24)
                     NativeGuestDisplayView(display: nil).frame(maxWidth: .infinity).aspectRatio(4/3, contentMode: .fit)
-                    Text("Native VM engine not connected").font(.headline).foregroundColor(.white)
-                    Text("The native interface and VM management layer are in place. The QEMU engine and guest display adapter must be integrated before this machine can boot.")
+                    Text("Linux engine not connected yet").font(.headline).foregroundColor(.white)
+                    Text("Linux-only build. QEMU-SE, Linux boot media, graphics, storage and keyboard input still need to be integrated before Linux can boot.")
                         .font(.subheadline).multilineTextAlignment(.center).foregroundColor(.secondary).padding(.horizontal, 16)
                     HStack(spacing: 12) {
                         Label("\(machine.memoryMiB) MB RAM", systemImage: "memorychip")
@@ -113,8 +113,8 @@ struct NativeVMManagerView: View {
                     }
                 }
                 Section("Engine status") {
-                    Label("Native QEMU integration pending", systemImage: "cpu")
-                    Text("UTM's iOS build requires native QEMU/SPICE sysroots. Its SE edition uses a threaded interpreter for stock iOS without JIT.")
+                    Label("Linux QEMU engine integration pending", systemImage: "cpu")
+                    Text("PocketLinux is focused exclusively on Linux. The stock-iOS-compatible QEMU-SE backend and Linux boot pipeline are not connected yet.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
             }
