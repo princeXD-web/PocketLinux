@@ -17,16 +17,28 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
 
         let bundle = Bundle.main.bundleURL
         let resources = Bundle.main.resourceURL ?? bundle
-        let qemuImage = bundle
+        let frameworkURL = bundle
             .appendingPathComponent("Frameworks", isDirectory: true)
             .appendingPathComponent("qemu-x86_64-softmmu.framework", isDirectory: true)
-            .appendingPathComponent("qemu-x86_64-softmmu")
+        let frameworkBundle = Bundle(url: frameworkURL)
+        // QEMU is loaded with dlopen(), not launched as a process. Framework
+        // binaries only need to be readable; requiring the Unix executable bit
+        // incorrectly rejects a valid embedded dynamic framework.
+        let qemuCandidates = [
+            frameworkBundle?.executableURL,
+            frameworkURL.appendingPathComponent("qemu-x86_64-softmmu"),
+            resources.appendingPathComponent("QEMU/qemu-x86_64-softmmu.framework/qemu-x86_64-softmmu")
+        ].compactMap { $0 }
+        guard let qemuImage = qemuCandidates.first(where: {
+            FileManager.default.isReadableFile(atPath: $0.path)
+        }) else {
+            let attempted = qemuCandidates.map(\\.path).joined(separator: "\\n")
+            throw QEMUEngineError.missingResource(
+                "The embedded QEMU framework binary cannot be read. Checked:\\n\\(attempted)"
+            )
+        }
         let kernel = resources.appendingPathComponent("bzImage")
         let initrd = resources.appendingPathComponent("initrd.img")
-
-        guard FileManager.default.isExecutableFile(atPath: qemuImage.path) else {
-            throw QEMUEngineError.missingResource("The bundled QEMU framework executable is missing.")
-        }
         guard FileManager.default.fileExists(atPath: kernel.path),
               FileManager.default.fileExists(atPath: initrd.path) else {
             throw QEMUEngineError.missingResource("The Linux kernel or initramfs is missing from the app bundle.")
