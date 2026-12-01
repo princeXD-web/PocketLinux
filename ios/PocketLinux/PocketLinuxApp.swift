@@ -1,181 +1,203 @@
 import SwiftUI
-import UIKit
-import WebKit
-
-final class PocketLinuxBundleScheme: NSObject, WKURLSchemeHandler {
-    private let lock = NSLock()
-    private var tasks: [ObjectIdentifier: Task<Void, Never>] = [:]
-
-    private let linuxISOURL = URL(string: "https://mirror.slitaz.org/i486/cooking/iso/slitaz-core-i486-cooking.iso")!
-
-    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
-        guard let url = urlSchemeTask.request.url, url.host == "app" else {
-            urlSchemeTask.didFailWithError(URLError(.badURL))
-            return
-        }
-
-        let taskID = ObjectIdentifier(urlSchemeTask as AnyObject)
-        let task = Task { [weak self] in
-            guard let self else { return }
-            do {
-                if url.path == "/assets/slitaz-core.iso" {
-                    try await self.serveLinuxISO(urlSchemeTask)
-                } else {
-                    try self.serveBundledFile(url, task: urlSchemeTask)
-                }
-            } catch {
-                urlSchemeTask.didFailWithError(error)
-            }
-            self.removeTask(taskID)
-        }
-        lock.lock()
-        tasks[taskID] = task
-        lock.unlock()
-    }
-
-    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
-        let taskID = ObjectIdentifier(urlSchemeTask as AnyObject)
-        lock.lock()
-        let task = tasks.removeValue(forKey: taskID)
-        lock.unlock()
-        task?.cancel()
-    }
-
-    private func removeTask(_ id: ObjectIdentifier) {
-        lock.lock()
-        tasks.removeValue(forKey: id)
-        lock.unlock()
-    }
-
-    private func serveBundledFile(_ url: URL, task: WKURLSchemeTask) throws {
-        let relativePath = String(url.path.dropFirst())
-        let components = relativePath.split(separator: "/")
-        guard !components.isEmpty, !components.contains(".."),
-              let root = Bundle.main.resourceURL?.appendingPathComponent("www", isDirectory: true) else {
-            throw URLError(.fileDoesNotExist)
-        }
-        let fileURL = components.reduce(root) { $0.appendingPathComponent(String($1)) }
-        let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
-        let mime = mimeType(for: fileURL)
-        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
-            "Content-Type": mime,
-            "Content-Length": String(data.count),
-            "Access-Control-Allow-Origin": "*"
-        ])!
-        task.didReceive(response)
-        task.didReceive(data)
-        task.didFinish()
-    }
-
-    private func serveLinuxISO(_ task: WKURLSchemeTask) async throws {
-        let manager = FileManager.default
-        let supportRoot = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let cacheRoot = supportRoot.appendingPathComponent("PocketLinuxAssets", isDirectory: true)
-        try manager.createDirectory(at: cacheRoot, withIntermediateDirectories: true)
-        var directoryValues = URLResourceValues()
-        directoryValues.isExcludedFromBackup = true
-        var mutableCacheRoot = cacheRoot
-        try? mutableCacheRoot.setResourceValues(directoryValues)
-        let isoURL = cacheRoot.appendingPathComponent("slitaz-core-i486-cooking.iso")
-
-        if !isValidISO(at: isoURL) {
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.timeoutIntervalForRequest = 180
-            configuration.timeoutIntervalForResource = 900
-            let session = URLSession(configuration: configuration)
-            defer { session.invalidateAndCancel() }
-
-            let (temporaryURL, response) = try await session.download(from: linuxISOURL)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                throw URLError(.badServerResponse)
-            }
-            guard isValidISO(at: temporaryURL) else {
-                throw NSError(domain: "PocketLinux", code: 2, userInfo: [NSLocalizedDescriptionKey: "The downloaded SliTaz image failed ISO validation."])
-            }
-            try? manager.removeItem(at: isoURL)
-            try manager.moveItem(at: temporaryURL, to: isoURL)
-        }
-
-        let attributes = try manager.attributesOfItem(atPath: isoURL.path)
-        let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
-        let requestURL = task.request.url ?? URL(string: "pocketlinux://app/assets/slitaz-core.iso")!
-        let response = HTTPURLResponse(url: requestURL, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
-            "Content-Type": "application/octet-stream",
-            "Content-Length": String(size),
-            "Accept-Ranges": "bytes",
-            "Access-Control-Allow-Origin": "*",
-            "Cache-Control": "public, max-age=31536000"
-        ])!
-        task.didReceive(response)
-
-        let handle = try FileHandle(forReadingFrom: isoURL)
-        defer { try? handle.close() }
-        while let chunk = try handle.read(upToCount: 256 * 1024), !chunk.isEmpty {
-            try Task.checkCancellation()
-            task.didReceive(chunk)
-        }
-        task.didFinish()
-    }
-
-    private func isValidISO(at url: URL) -> Bool {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = attributes[.size] as? NSNumber, size.intValue > 40 * 1024 * 1024,
-              let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        do {
-            try handle.seek(toOffset: 32769)
-            return try handle.read(upToCount: 5) == Data("CD001".utf8)
-        } catch {
-            return false
-        }
-    }
-
-    private func mimeType(for url: URL) -> String {
-        switch url.pathExtension.lowercased() {
-        case "html": return "text/html"
-        case "js": return "application/javascript"
-        case "css": return "text/css"
-        case "wasm": return "application/wasm"
-        case "iso", "img", "bin": return "application/octet-stream"
-        case "json": return "application/json"
-        case "svg": return "image/svg+xml"
-        default: return "application/octet-stream"
-        }
-    }
-}
 
 @main
 struct PocketLinuxApp: App {
+    @StateObject private var manager = VirtualMachineManager()
+
     var body: some Scene {
         WindowGroup {
-            PocketLinuxView()
-                .ignoresSafeArea()
+            PocketLinuxRootView()
+                .environmentObject(manager)
                 .preferredColorScheme(.dark)
-                .statusBarHidden(true)
+                .statusBarHidden(false)
         }
     }
 }
 
-struct PocketLinuxView: UIViewRepresentable {
-    func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
-        configuration.allowsInlineMediaPlayback = true
-        configuration.setURLSchemeHandler(PocketLinuxBundleScheme(), forURLScheme: "pocketlinux")
+struct PocketLinuxRootView: View {
+    @EnvironmentObject private var manager: VirtualMachineManager
+    @State private var selectedMachine: VirtualMachineProfile?
+    @State private var showingManager = false
 
-        let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.backgroundColor = UIColor(red: 8/255, green: 13/255, blue: 20/255, alpha: 1)
-        webView.scrollView.backgroundColor = webView.backgroundColor
-        webView.isOpaque = true
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.scrollView.bounces = false
-        webView.allowsBackForwardNavigationGestures = false
-
-        if let entry = URL(string: "pocketlinux://app/index.html") {
-            webView.load(URLRequest(url: entry, cachePolicy: .reloadIgnoringLocalCacheData))
+    var body: some View {
+        NavigationView {
+            ZStack {
+                PocketPalette.background.ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+                        hero
+                        machineList
+                        footer
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.top, 18)
+                    .padding(.bottom, 30)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showingManager) {
+                NativeVMManagerView()
+                    .environmentObject(manager)
+            }
+            .sheet(item: $selectedMachine) { machine in
+                NativeVMDetailView(machine: machine)
+                    .environmentObject(manager)
+            }
         }
-        return webView
+        .navigationViewStyle(.stack)
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    private var header: some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(PocketPalette.mint)
+                    .frame(width: 42, height: 42)
+                Image(systemName: "laptopcomputer")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(PocketPalette.ink)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("PocketLinux")
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("POCKET EMULATOR")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(PocketPalette.muted)
+            }
+            Spacer()
+            Button {
+                showingManager = true
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(PocketPalette.panel, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(PocketPalette.stroke, lineWidth: 1))
+            }
+            .accessibilityLabel("Virtual machine manager")
+        }
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your computers.")
+                .foregroundStyle(.white)
+            + Text("\nOne iPad.")
+                .foregroundStyle(PocketPalette.mint)
+            Text("Choose an operating system. Your virtual machines stay on this iPad.")
+                .font(.system(size: 14))
+                .foregroundStyle(PocketPalette.muted)
+                .lineSpacing(3)
+        }
+        .font(.system(size: 34, weight: .bold, design: .rounded))
+        .tracking(-1.1)
+        .padding(.top, 18)
+    }
+
+    private var machineList: some View {
+        VStack(spacing: 12) {
+            ForEach(GuestOperatingSystem.allCases) { os in
+                let profile = manager.profile(for: os)
+                Button {
+                    selectedMachine = profile
+                } label: {
+                    NativeOSCard(os: os, profile: profile, state: manager.state(for: os))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Circle().fill(PocketPalette.mint).frame(width: 7, height: 7)
+            Text("Native iPad interface")
+            Spacer()
+            Text("VM ENGINE SETUP IN PROGRESS")
+                .tracking(0.8)
+        }
+        .font(.system(size: 9, weight: .semibold, design: .rounded))
+        .foregroundStyle(PocketPalette.muted)
+        .padding(.top, 4)
+    }
+}
+
+private struct NativeOSCard: View {
+    let os: GuestOperatingSystem
+    let profile: VirtualMachineProfile
+    let state: VirtualMachineState
+
+    var body: some View {
+        HStack(spacing: 15) {
+            LaptopGlyph(os: os)
+                .frame(width: 76, height: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(os.vendor.uppercased())
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(1.5)
+                    .foregroundStyle(os.tint)
+                Text(os.title)
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(os.subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(PocketPalette.muted)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 2)
+            VStack(spacing: 5) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                Text("SETUP")
+                    .font(.system(size: 8, weight: .bold, design: .rounded))
+                    .tracking(0.8)
+            }
+            .foregroundStyle(os.tint)
+        }
+        .padding(.horizontal, 15)
+        .padding(.vertical, 14)
+        .background(
+            LinearGradient(colors: [PocketPalette.panel, PocketPalette.panel.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(PocketPalette.stroke, lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+private struct LaptopGlyph: View {
+    let os: GuestOperatingSystem
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Color(red: 0.08, green: 0.13, blue: 0.19))
+                RoundedRectangle(cornerRadius: 5)
+                    .stroke(Color.white.opacity(0.68), lineWidth: 2.5)
+                Image(systemName: os.symbol)
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(os.tint)
+            }
+            .frame(width: 61, height: 43)
+            .padding(.horizontal, 6)
+            Capsule().fill(LinearGradient(colors: [.gray, .white.opacity(0.9), .gray], startPoint: .leading, endPoint: .trailing))
+                .frame(width: 74, height: 5)
+        }
+    }
+}
+
+private enum PocketPalette {
+    static let background = Color(red: 0.035, green: 0.055, blue: 0.08)
+    static let panel = Color(red: 0.075, green: 0.105, blue: 0.145)
+    static let stroke = Color(red: 0.17, green: 0.23, blue: 0.30)
+    static let muted = Color(red: 0.57, green: 0.64, blue: 0.72)
+    static let mint = Color(red: 0.61, green: 0.91, blue: 0.75)
+    static let ink = Color(red: 0.055, green: 0.12, blue: 0.085)
 }
