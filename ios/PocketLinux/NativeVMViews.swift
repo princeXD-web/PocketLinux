@@ -22,7 +22,7 @@ struct NativeVMDetailView: View {
                     }.padding(.top, 24)
                     NativeGuestDisplayView(display: nil).frame(maxWidth: .infinity).aspectRatio(4/3, contentMode: .fit)
                     Text("Linux engine not connected yet").font(.headline).foregroundColor(.white)
-                    Text("Linux-only build. QEMU-SE, Linux boot media, graphics, storage and keyboard input still need to be integrated before Linux can boot.")
+                    Text("Linux-only build. Upstream QEMU (TCI), Linux boot media, graphics, storage and keyboard input still need to be integrated before Linux can boot.")
                         .font(.subheadline).multilineTextAlignment(.center).foregroundColor(.secondary).padding(.horizontal, 16)
                     HStack(spacing: 12) {
                         Label("\(machine.memoryMiB) MB RAM", systemImage: "memorychip")
@@ -114,7 +114,7 @@ struct NativeVMManagerView: View {
                 }
                 Section("Engine status") {
                     Label("Linux QEMU engine integration pending", systemImage: "cpu")
-                    Text("PocketLinux is focused exclusively on Linux. The stock-iOS-compatible QEMU-SE backend and Linux boot pipeline are not connected yet.")
+                    Text("PocketLinux is focused exclusively on Linux. The upstream QEMU TCI backend and Linux boot pipeline are not connected yet.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
             }
