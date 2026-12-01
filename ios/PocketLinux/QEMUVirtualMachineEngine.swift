@@ -110,7 +110,7 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
                     let logTail = String(logText.suffix(2400))
                     let detail = logTail.isEmpty ? "No serial output was captured." : "Serial output:\n\(logTail)"
                     continuation.resume(throwing: QEMUEngineError.consoleUnavailable(
-                        "QEMU did not expose its Linux console within 30 seconds. \\(detail)"
+                        "QEMU did not expose its Linux console within 30 seconds. \(detail)"
                     ))
                 } else {
                     continuation.resume(returning: fd)
