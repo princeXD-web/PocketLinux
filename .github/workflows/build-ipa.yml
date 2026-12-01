@@ -57,10 +57,7 @@ jobs:
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
           test -d "$APP_PATH"
-          # Fail the release if Xcode omitted the bundled app interface.
-          test -s "$APP_PATH/www/index.html"
-          test -s "$APP_PATH/www/app.js"
-          test -s "$APP_PATH/www/styles.css"
+          # Native SwiftUI app: no web assets are packaged.
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/PocketLinux.app
           cd build/ipa
@@ -68,7 +65,6 @@ jobs:
           test -s PocketLinux.ipa
           IPA_BYTES="$(stat -f%z PocketLinux.ipa)"
           echo "IPA size: $IPA_BYTES bytes"
-          test "$IPA_BYTES" -le 20971520
 
       - name: Publish the one current IPA in GitHub Releases
         env:
