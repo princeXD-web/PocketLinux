@@ -305,7 +305,28 @@ $("fullscreenButton").addEventListener("click", async () => {
     else if (target.requestFullscreen) await target.requestFullscreen();
   } catch (_) {}
 });
+async function showLinux() {
+  $("osLauncher").hidden = true;
+  document.querySelector(".machine").hidden = false;
+  document.body.classList.remove("linux-ready");
+  await bootLinux();
+}
+async function returnToLauncher() {
+  if (vm) {
+    try { await vm.stop(); await vm.destroy(); } catch (_) {}
+    vm = null;
+  }
+  objectUrls.forEach(URL.revokeObjectURL);
+  objectUrls = [];
+  starting = false;
+  document.body.classList.remove("linux-ready");
+  $("keyboardPanel").hidden = true;
+  document.querySelector(".machine").hidden = true;
+  $("osLauncher").hidden = false;
+}
+$("runLinuxButton").addEventListener("click", showLinux);
+$("exitLauncherButton").addEventListener("click", returnToLauncher);
+$("backToOSButton").addEventListener("click", returnToLauncher);
 window.addEventListener("online", updateConnection);
 window.addEventListener("offline", updateConnection);
 updateConnection();
-bootLinux();
