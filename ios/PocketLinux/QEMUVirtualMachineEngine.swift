@@ -108,7 +108,7 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
                     socketDir.path.withCString { _ = pocketlinux_monitor_command($0, "quit") }
                     let logText = (try? String(contentsOf: serialLog, encoding: .utf8)) ?? ""
                     let logTail = String(logText.suffix(2400))
-                    let detail = logTail.isEmpty ? "No serial output was captured." : "Serial output:\\n\\(logTail)"
+                    let detail = logTail.isEmpty ? "No serial output was captured." : "Serial output:\n\(logTail)"
                     continuation.resume(throwing: QEMUEngineError.consoleUnavailable(
                         "QEMU did not expose its Linux console within 30 seconds. \\(detail)"
                     ))
