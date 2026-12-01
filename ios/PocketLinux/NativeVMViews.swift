@@ -21,9 +21,20 @@ struct NativeVMDetailView: View {
                         Spacer()
                     }.padding(.top, 24)
                     NativeGuestDisplayView(display: nil).frame(maxWidth: .infinity).aspectRatio(4/3, contentMode: .fit)
-                    Text("Linux engine not connected yet").font(.headline).foregroundColor(.white)
-                    Text("Linux-only build. Upstream QEMU (TCI), Linux boot media, graphics, storage and keyboard input still need to be integrated before Linux can boot.")
-                        .font(.subheadline).multilineTextAlignment(.center).foregroundColor(.secondary).padding(.horizontal, 16)
+                    Button {
+                        Task { await manager.start(machine.operatingSystem) }
+                    } label: {
+                        Label(state == .preparing ? "Starting Linux…" : "Run Linux Desktop", systemImage: "play.fill")
+                            .font(.headline).frame(maxWidth: .infinity).padding()
+                            .background(machine.operatingSystem.tint, in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundColor(Color(red: 0.055, green: 0.12, blue: 0.085))
+                    }.disabled(state == .preparing || state == .running)
+                    if case .failed(let reason) = state {
+                        Text(reason).font(.footnote).foregroundColor(.orange).multilineTextAlignment(.center)
+                    } else {
+                        Text("Your Linux disk is stored locally and is kept when PocketLinux closes. The QEMU runtime must be linked before the guest can boot.")
+                            .font(.footnote).multilineTextAlignment(.center).foregroundColor(.secondary)
+                    }
                     HStack(spacing: 12) {
                         Label("\(machine.memoryMiB) MB RAM", systemImage: "memorychip")
                         Label("\(machine.cpuCores) CPU", systemImage: "cpu")
@@ -113,8 +124,11 @@ struct NativeVMManagerView: View {
                     }
                 }
                 Section("Engine status") {
-                    Label("Linux QEMU engine integration pending", systemImage: "cpu")
-                    Text("PocketLinux is focused exclusively on Linux. The upstream QEMU TCI backend and Linux boot pipeline are not connected yet.")
+                    Label("Persistent Linux disk storage enabled", systemImage: "internaldrive")
+                    Text("A sparse raw disk image is created in Application Support and retained across app launches. Existing disk contents are never shrunk or overwritten when settings change.")
+                        .font(.footnote).foregroundColor(.secondary)
+                    Label("QEMU runtime integration pending", systemImage: "cpu")
+                    Text("The QEMU TCI runtime, Linux kernel/initrd boot configuration, display and input bridge are not connected yet, so the Run action reports the missing runtime rather than showing a fake desktop.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
             }
