@@ -66,3 +66,65 @@ body.linux-ready .keyboard-panel {
   margin:0;
   box-shadow:0 8px 36px #000b;
 }
+
+
+/* Compact Mini-Shell style shortcut dock. It overlays the guest screen and
+   sends key events to the active VM; it is not a separate terminal. */
+.command-dock {
+  display:none;
+  position:absolute;
+  z-index:8;
+  left:10px;
+  right:10px;
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  gap:6px;
+  align-items:center;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:7px;
+  border:1px solid #ffffff1c;
+  border-radius:13px;
+  background:rgba(12,18,27,.88);
+  backdrop-filter:blur(18px);
+  scrollbar-width:none;
+  touch-action:pan-x;
+}
+.command-dock::-webkit-scrollbar { display:none; }
+.command-dock button {
+  flex:0 0 auto;
+  min-width:38px;
+  min-height:34px;
+  padding:7px 10px;
+  border:1px solid #34485b;
+  border-radius:8px;
+  background:#182536;
+  color:#a6e8c1;
+  font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.command-dock button:active {
+  background:#29445a;
+  border-color:#9de5bd;
+  color:#fff;
+}
+body.linux-ready .command-dock { display:flex; }
+body.linux-ready .screen-container { padding-bottom:58px; }
+@media(max-width:650px) {
+  .command-dock {
+    left:6px;
+    right:6px;
+    bottom:calc(6px + env(safe-area-inset-bottom));
+    gap:5px;
+    padding:6px;
+  }
+  .command-dock button {
+    min-width:35px;
+    min-height:34px;
+    padding:7px 9px;
+    font-size:11px;
+  }
+  body.linux-ready .screen-container { padding-bottom:54px; }
+}
