@@ -1,20 +1,34 @@
 # PocketLinux for iPad
 
-PocketLinux is a native SwiftUI iPad application focused **only on Linux**. Windows and macOS guest support are intentionally out of scope. The app does not use HTML, CSS, JavaScript, Safari, or WKWebView.
+PocketLinux is a native SwiftUI iPad app for running an x86-64 Linux guest using the TCTI interpreter backend in the pinned QEMU fork. It does not use HTML, CSS, JavaScript, Safari, or WKWebView.
 
 ## Build and install
 
-GitHub Actions builds an unsigned iPad IPA from the `main` branch. Download the latest successful build from Actions and import the IPA into SideStore to sign and install it.
+GitHub Actions builds an unsigned iPad IPA from `main`. Download the latest IPA from [GitHub Releases](https://github.com/princeXD-web/PocketLinux/releases/tag/latest) and import it into SideStore to sign and install it.
 
-## Linux-only architecture
+The CI workflow caches the compiled iOS QEMU dependencies so subsequent app changes do not need to rebuild the entire emulator toolchain from scratch.
 
-- Native SwiftUI iPad interface.
-- Locally persisted Linux VM configuration.
-- Linux guest display and keyboard abstractions.
-- Upstream QEMU system-emulation backend using QEMU's TCG TCI interpreter path for stock iOS (no JIT).
+## Implemented
 
-## Current implementation status
+- Native SwiftUI iPad interface, Linux VM settings, and a terminal view.
+- Pinned iOS ARM64 QEMU framework using QEMU's TCTI interpreter backend; no JIT entitlement is required.
+- Bundled x86-64 Linux kernel and Alpine-based initramfs from the pinned tctiSH guest.
+- Native C bridge that starts QEMU in-process, creates its virtio console sockets, and sends monitor commands.
+- Interactive hvc0 console with text input, Enter, common terminal control keys, arrows, and scrollback.
+- Persistent sparse raw Linux disk in Application Support. Existing data is preserved and disk capacity is only expanded, never silently reduced.
+- Shared host folder exposed to the guest through QEMU's 9p device.
 
-The app has been narrowed to Linux only. Native configuration and durable disk provisioning are implemented. On first Run, PocketLinux creates a sparse raw disk image in Application Support; subsequent launches reuse the same image. The image is only grown, never silently truncated, so guest files survive app relaunches. **Linux still does not boot yet**: the QEMU iOS runtime, Linux kernel/initrd boot path, guest graphics and keyboard bridge are not integrated. This build is not yet a working Linux emulator.
+## Important limitations and verification
 
-The Run Linux Desktop action now prepares/reuses the persistent guest disk and reports the missing runtime honestly. The next milestone is compiling the pinned TCTI QEMU fork and its dependencies for iOS ARM64, then linking its in-process launcher and connecting lifecycle, display, storage, keyboard input and snapshot-based resume. A successful CI IPA build alone does not prove Linux boots; that must also be tested on a physical iPad.
+The bundled upstream launcher explicitly uses `-display none`. The current frontend is therefore a real Linux **terminal VM**, not a graphical Linux desktop. A graphical framebuffer/display and pointer integration are not implemented.
+
+The GitHub Actions build verifies that the native iPad app compiles and that the QEMU framework, kernel, and initramfs are packaged. It cannot prove that QEMU boots successfully on every physical iPad. First boot, console interaction, disk persistence after guest writes, and graceful shutdown still require testing on the target device. TCTI software emulation of x86-64 on iPad can be slow; the default guest allocation is deliberately conservative.
+
+## Architecture and third-party code
+
+- SwiftUI app and VM lifecycle manager.
+- `pocketlinux_qemu_bridge.c`: small native bridge to the pinned TCTI QEMU launcher.
+- QEMU and its iOS dependency frameworks are built from the pinned `tctiSH/qemu` and `tctiSH/tctiSH` submodules.
+- Linux kernel and guest initramfs are supplied by the pinned tctiSH guest assets.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for license notices. QEMU remains GPL-2.0-or-later; tctiSH components retain their upstream license.
