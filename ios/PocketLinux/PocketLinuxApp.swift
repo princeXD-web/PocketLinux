@@ -37,7 +37,6 @@ struct PocketLinuxRootView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showingManager) {
                 NativeVMManagerView()
                     .environmentObject(manager)
