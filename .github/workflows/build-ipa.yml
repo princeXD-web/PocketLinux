@@ -50,7 +50,7 @@ jobs:
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
           test -d "$APP_PATH"
-          test -d "$APP_PATH/qemu-x86_64-softmmu.framework"
+          test -d "$APP_PATH/Frameworks/qemu-x86_64-softmmu.framework"
           test -s "$APP_PATH/bzImage"
           test -s "$APP_PATH/initrd.img"
           mkdir -p build/ipa/Payload
