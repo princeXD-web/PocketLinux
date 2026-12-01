@@ -69,10 +69,11 @@ async function bootLinux() {
     await loadV86(files.runtime);
     setBoot("Booting Linux", "Starting the virtual computer…", 92);
     const screen = $("screenContainer");
-    screen.replaceChildren(
-      Object.assign(document.createElement("div"), { style: "white-space:pre;font:14px monospace;line-height:14px" }),
-      Object.assign(document.createElement("canvas"), { style: "display:none" })
-    );
+    const textScreen = document.createElement("div");
+    textScreen.style.cssText = "white-space:pre;font:14px monospace;line-height:14px";
+    const canvasScreen = document.createElement("canvas");
+    canvasScreen.style.display = "none";
+    screen.replaceChildren(textScreen, canvasScreen);
     vm = new window.V86({
       wasm_path: files.wasm,
       memory_size: 128 * 1024 * 1024,
