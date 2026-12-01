@@ -8,8 +8,8 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: PocketLinux
-      - path: www
+      - path: PocketLinuxApp.swift
+      - path: PocketLinux/www
         buildPhase: resources
     settings:
       base:
