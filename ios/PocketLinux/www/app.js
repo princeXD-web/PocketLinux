@@ -9,9 +9,9 @@ const ASSETS = [
   { key: "vga", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/vgabios.bin", name: "display BIOS" },
   // The Linux disk image is bundled in the IPA and served from the app origin.
   // This avoids cross-origin fetch failures in WKWebView when loading from an app bundle.
-  { key: "linux-bundled-v1", url: "./assets/linux.iso", name: "Linux system image" }
+  { key: "linux-slitaz", url: "pocketlinux://app/assets/slitaz-core.iso", name: "SliTaz graphical Linux desktop" }
 ];
-const CACHE_NAME = "pocketlinux-assets-v5";
+const CACHE_NAME = "pocketlinux-assets-v6";
 const DB_NAME = "PocketLinuxAssets";
 const $ = (id) => document.getElementById(id);
 let vm = null;
@@ -80,7 +80,8 @@ async function saveAsset(key, blob) {
 async function localAsset(asset, index) {
   let blob = await readSavedAsset(asset.key);
   if (!blob) {
-    if (!navigator.onLine) {
+    const nativeCachedISO = asset.key === "linux-slitaz";
+    if (!navigator.onLine && !nativeCachedISO) {
       throw new Error("The " + asset.name + " has not been downloaded yet. Connect to Wi-Fi once and open PocketLinux; it will save the Linux files for offline use.");
     }
     setBoot("Preparing Linux", "Downloading " + asset.name + "…", Math.round(index / ASSETS.length * 85));
@@ -92,7 +93,9 @@ async function localAsset(asset, index) {
     }
     if (!response.ok || response.type === "opaque") throw new Error("Could not download " + asset.name + " (HTTP " + response.status + "). Check the connection and retry.");
     blob = await response.blob();
-    await saveAsset(asset.key, blob);
+    // The native iOS URL handler stores the large ISO in the app's Caches
+    // directory. Avoid duplicating ~55 MB in IndexedDB/Cache Storage.
+    if (asset.key !== "linux-slitaz") await saveAsset(asset.key, blob);
   }
   const objectUrl = URL.createObjectURL(blob);
   objectUrls.push(objectUrl);
@@ -125,19 +128,21 @@ async function bootLinux() {
     const textScreen = document.createElement("div");
     textScreen.style.cssText = "white-space:pre;font:14px monospace;line-height:14px";
     const canvasScreen = document.createElement("canvas");
-    canvasScreen.style.display = "none";
+    canvasScreen.style.display = "block";
+    canvasScreen.style.maxWidth = "100%";
+    canvasScreen.style.maxHeight = "100%";
     screen.replaceChildren(textScreen, canvasScreen);
     setBoot("Initializing virtual computer", "Preparing the CPU and Linux devices…", 92);
     // Keep the VM memory modest for older iPads. The bundled v86 Linux image
     // is a lightweight 32-bit guest and does not need 128 MiB to start.
     vm = new window.V86({
       wasm_path: files.wasm,
-      memory_size: 64 * 1024 * 1024,
-      vga_memory_size: 2 * 1024 * 1024,
+      memory_size: 256 * 1024 * 1024,
+      vga_memory_size: 8 * 1024 * 1024,
       screen_container: screen,
       bios: { url: files.bios },
       vga_bios: { url: files.vga },
-      cdrom: { url: files["linux-bundled-v1"] },
+      cdrom: { url: files["linux-slitaz"] },
       net_device: { type: "ne2k", relay_url: "wss://relay.widgetry.org/" },
       autostart: false,
       disable_speaker: true
