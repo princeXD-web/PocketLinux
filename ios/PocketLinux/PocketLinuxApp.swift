@@ -69,9 +69,13 @@ final class PocketLinuxBundleScheme: NSObject, WKURLSchemeHandler {
 
     private func serveLinuxISO(_ task: WKURLSchemeTask) async throws {
         let manager = FileManager.default
-        let cacheRoot = try manager.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("PocketLinuxAssets", isDirectory: true)
+        let supportRoot = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let cacheRoot = supportRoot.appendingPathComponent("PocketLinuxAssets", isDirectory: true)
         try manager.createDirectory(at: cacheRoot, withIntermediateDirectories: true)
+        var directoryValues = URLResourceValues()
+        directoryValues.isExcludedFromBackup = true
+        var mutableCacheRoot = cacheRoot
+        try? mutableCacheRoot.setResourceValues(directoryValues)
         let isoURL = cacheRoot.appendingPathComponent("slitaz-core-i486-cooking.iso")
 
         if !isValidISO(at: isoURL) {
