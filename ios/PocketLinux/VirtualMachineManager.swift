@@ -137,10 +137,7 @@ final class VirtualMachineManager: ObservableObject {
         do {
             let disk = try diskURL(for: os)
             guard let engine = engines[os] else {
-                states[os] = .failed("QEMU runtime is not linked into this build. Your persistent disk has been created and retained.")
-                lastError = "The Linux disk is stored at \(disk.lastPathComponent), but the QEMU runtime is not linked yet."
-                activeOS = nil
-                return
+                throw VMManagerError.engineUnavailable
             }
             try await engine.start(profile: profile(for: os), diskURL: disk)
             states[os] = .running
