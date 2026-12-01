@@ -18,11 +18,6 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Prepare bundled web app
-        run: |
-          mkdir -p ios/www
-          cp index.html app.js styles.css manifest.webmanifest icon.svg sw.js ios/www/
-
       - name: Generate Xcode project
         run: xcodegen generate --spec ios/project.yml --project ios
 
