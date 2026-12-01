@@ -11,10 +11,10 @@ GitHub Actions builds an unsigned iPad IPA from the `main` branch. Download the 
 - Native SwiftUI iPad interface.
 - Locally persisted Linux VM configuration.
 - Linux guest display and keyboard abstractions.
-- Intended QEMU system-emulation backend using the stock-iOS-compatible TCI interpreter path.
+- Upstream QEMU system-emulation backend using QEMU's TCG TCI interpreter path for stock iOS (no JIT).
 
 ## Current implementation status
 
-The app has been narrowed to Linux only. The Linux configuration and native interface are present, but **Linux does not boot yet**: QEMU-SE, the Linux boot-media pipeline, guest graphics, virtual storage, and keyboard input are not integrated. This build is not a working Linux emulator.
+The app has been narrowed to Linux only. The Linux configuration and native interface are present, but **Linux does not boot yet**: upstream QEMU built for iOS ARM64 with TCI, the Linux boot-media pipeline, guest graphics, virtual storage, and keyboard input are not integrated. This build is not a working Linux emulator.
 
-The next implementation milestone is integrating the iOS ARM64 TCI QEMU engine and connecting its lifecycle, display, storage, and input to the SwiftUI frontend. A successful CI IPA build alone does not prove Linux boots; that must also be tested on a physical iPad.
+The next implementation milestone is building upstream QEMU for iOS ARM64 with TCI enabled and integrating its system-emulation API and connecting its lifecycle, display, storage, and input to the SwiftUI frontend. A successful CI IPA build alone does not prove Linux boots; that must also be tested on a physical iPad.
