@@ -1,0 +1,26 @@
+name: PocketLinux
+options:
+  bundleIdPrefix: com.princexd
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  PocketLinux:
+    type: application
+    platform: iOS
+    sources:
+      - path: PocketLinux
+      - path: www
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.princexd.pocketlinux
+        PRODUCT_NAME: PocketLinux
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: PocketLinux
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        CODE_SIGN_STYLE: Manual
