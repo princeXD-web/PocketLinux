@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: pocketlinux-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -22,6 +26,14 @@ jobs:
 
       - name: Install Nix build environment
         uses: cachix/install-nix-action@v31
+
+      - name: Restore compiled QEMU dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            third-party/tctish-build/sysroot-iOS-arm64
+            third-party/tctish-build/build-iOS-arm64
+          key: pocketlinux-qemu-ios-xcode27-fcf9d302
 
       - name: Build real iOS ARM64 QEMU and stage Linux boot resources
         run: bash scripts/build-qemu-ios.sh
