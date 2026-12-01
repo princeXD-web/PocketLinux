@@ -16,6 +16,9 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
 
       - name: Disable obsolete GitHub Pages publishing
         env:
