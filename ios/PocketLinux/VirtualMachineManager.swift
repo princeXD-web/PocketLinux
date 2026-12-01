@@ -31,8 +31,8 @@ struct VirtualMachineProfile: Identifiable, Codable, Equatable {
     var imageBookmark: Data?
     static func standard(for os: GuestOperatingSystem) -> VirtualMachineProfile {
         VirtualMachineProfile(id: os.rawValue, operatingSystem: os, name: os.title,
-                              memoryMiB: 2048, cpuCores: 2,
-                              diskGiB: 32, imageBookmark: nil)
+                              memoryMiB: 1024, cpuCores: 1,
+                              diskGiB: 16, imageBookmark: nil)
     }
 }
 
@@ -72,6 +72,15 @@ final class GuestDisplayModel: ObservableObject {
     @Published var frame: CGImage?
     @Published var resolution = CGSize(width: 1024, height: 768)
     @Published var hasKeyboardFocus = false
+    @Published var terminalText = ""
+    @Published var consoleConnected = false
+
+    func append(_ text: String) {
+        terminalText.append(text)
+        if terminalText.count > 80000 {
+            terminalText = String(terminalText.suffix(60000))
+        }
+    }
 }
 
 /// Native frontend/backend contract. QEMU-SE will implement this protocol.
@@ -81,6 +90,7 @@ protocol VirtualMachineEngine: AnyObject {
     func start(profile: VirtualMachineProfile, diskURL: URL) async throws
     func stop() async
     func send(_ key: GuestKey)
+    func sendText(_ text: String)
 }
 
 @MainActor
@@ -94,6 +104,7 @@ final class VirtualMachineManager: ObservableObject {
     private let diskStore = PersistentDiskStore()
 
     init() {
+        engines[.linux] = QEMUVirtualMachineEngine()
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let saved = try? JSONDecoder().decode([VirtualMachineProfile].self, from: data) {
             profiles = saved
@@ -108,6 +119,9 @@ final class VirtualMachineManager: ObservableObject {
         profiles.first(where: { $0.operatingSystem == os }) ?? .standard(for: os)
     }
     func state(for os: GuestOperatingSystem) -> VirtualMachineState { states[os] ?? .stopped }
+    func display(for os: GuestOperatingSystem) -> GuestDisplayModel {
+        engines[os]?.display ?? GuestDisplayModel()
+    }
     func update(_ profile: VirtualMachineProfile) {
         guard let index = profiles.firstIndex(where: { $0.operatingSystem == profile.operatingSystem }) else { return }
         profiles[index] = profile
@@ -144,6 +158,10 @@ final class VirtualMachineManager: ObservableObject {
     func send(_ key: GuestKey) {
         guard let os = activeOS else { return }
         engines[os]?.send(key)
+    }
+    func sendText(_ text: String) {
+        guard let os = activeOS else { return }
+        engines[os]?.sendText(text)
     }
     private func persist() {
         guard let data = try? JSONEncoder().encode(profiles) else { return }
@@ -184,6 +202,11 @@ struct PersistentDiskStore {
         }
         return image
     }
+}
+
+enum VMManagerError: LocalizedError {
+    case engineUnavailable
+    var errorDescription: String? { "The Linux virtual machine engine is unavailable in this build." }
 }
 
 enum DiskStoreError: LocalizedError {
