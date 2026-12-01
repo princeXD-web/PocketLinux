@@ -2,6 +2,57 @@ import SwiftUI
 import UIKit
 import WebKit
 
+final class PocketLinuxBundleScheme: NSObject, WKURLSchemeHandler {
+    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url,
+              url.host == "app" else {
+            urlSchemeTask.didFailWithError(URLError(.badURL))
+            return
+        }
+
+        let relativePath = String(url.path.dropFirst())
+        let components = relativePath.split(separator: "/")
+        guard !components.isEmpty,
+              !components.contains(".."),
+              let root = Bundle.main.resourceURL?.appendingPathComponent("www", isDirectory: true) else {
+            urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+
+        let fileURL = components.reduce(root) { partial, component in
+            partial.appendingPathComponent(String(component))
+        }
+
+        do {
+            let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+            let mimeType: String
+            switch fileURL.pathExtension.lowercased() {
+            case "html": mimeType = "text/html"
+            case "js": mimeType = "application/javascript"
+            case "css": mimeType = "text/css"
+            case "wasm": mimeType = "application/wasm"
+            case "iso", "img", "bin": mimeType = "application/octet-stream"
+            case "json": mimeType = "application/json"
+            case "svg": mimeType = "image/svg+xml"
+            default: mimeType = "application/octet-stream"
+            }
+            let response = URLResponse(
+                url: url,
+                mimeType: mimeType,
+                expectedContentLength: data.count,
+                textEncodingName: mimeType.hasPrefix("text/") || mimeType.contains("javascript") ? "utf-8" : nil
+            )
+            urlSchemeTask.didReceive(response)
+            urlSchemeTask.didReceive(data)
+            urlSchemeTask.didFinish()
+        } catch {
+            urlSchemeTask.didFailWithError(error)
+        }
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {}
+}
+
 @main
 struct PocketLinuxApp: App {
     var body: some Scene {
@@ -19,6 +70,7 @@ struct PocketLinuxView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
+        configuration.setURLSchemeHandler(PocketLinuxBundleScheme(), forURLScheme: "pocketlinux")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.backgroundColor = UIColor(red: 8/255, green: 13/255, blue: 20/255, alpha: 1)
@@ -28,26 +80,8 @@ struct PocketLinuxView: UIViewRepresentable {
         webView.scrollView.bounces = false
         webView.allowsBackForwardNavigationGestures = false
 
-        // Resolve the bundled entry point directly. A missing resource must show
-        // a diagnostic screen instead of silently leaving the app black.
-        let bundleRoot = Bundle.main.resourceURL
-        let candidates = [
-            bundleRoot?.appendingPathComponent("www", isDirectory: true).appendingPathComponent("index.html"),
-            Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www"),
-            Bundle.main.url(forResource: "index", withExtension: "html")
-        ].compactMap { $0 }
-
-        if let entry = candidates.first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
-            let readRoot = entry.deletingLastPathComponent()
-            webView.loadFileURL(entry, allowingReadAccessTo: readRoot)
-        } else {
-            let diagnostic = """
-            <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-            <style>body{margin:0;background:#080d14;color:#edf3fa;font:16px -apple-system;padding:32px;display:grid;place-items:center;min-height:85vh}main{max-width:520px}h1{font-size:22px}p{color:#a9b8c9;line-height:1.6}</style>
-            </head><body><main><h1>PocketLinux could not load its app files</h1>
-            <p>The iOS app opened, but the bundled Linux interface (www/index.html) is missing. This is an app packaging issue, not a Linux boot issue. Rebuild and reinstall the latest IPA.</p></main></body></html>
-            """
-            webView.loadHTMLString(diagnostic, baseURL: Bundle.main.bundleURL)
+        if let entry = URL(string: "pocketlinux://app/index.html") {
+            webView.load(URLRequest(url: entry, cachePolicy: .reloadIgnoringLocalCacheData))
         }
         return webView
     }
