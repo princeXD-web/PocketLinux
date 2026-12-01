@@ -236,6 +236,44 @@ async function restartLinux() {
   objectUrls = [];
   await bootLinux();
 }
+// Semantic shortcut IDs are shared by every OS frontend. Each VM backend
+// translates these actions to its native guest-key API.
+const GUEST_SHORTCUTS = {
+  esc: [0x01, 0x81],
+  tab: [0x0f, 0x8f],
+  enter: [0x1c, 0x9c],
+  "ctrl-c": [0x1d, 0x2e, 0xae, 0x9d],
+  "ctrl-d": [0x1d, 0x20, 0xa0, 0x9d],
+  "ctrl-z": [0x1d, 0x2c, 0xac, 0x9d],
+  "ctrl-l": [0x1d, 0x26, 0xa6, 0x9d],
+  up: [0xe0, 0x48, 0xe0, 0xc8],
+  down: [0xe0, 0x50, 0xe0, 0xd0],
+  left: [0xe0, 0x4b, 0xe0, 0xcb],
+  right: [0xe0, 0x4d, 0xe0, 0xcd],
+  home: [0xe0, 0x47, 0xe0, 0xc7],
+  end: [0xe0, 0x4f, 0xe0, 0xcf],
+  pageup: [0xe0, 0x49, 0xe0, 0xc9],
+  pagedown: [0xe0, 0x51, 0xe0, 0xd1],
+  backspace: [0x0e, 0x8e],
+  delete: [0xe0, 0x53, 0xe0, 0xd3],
+  f1: [0x3b, 0xbb], f2: [0x3c, 0xbc], f3: [0x3d, 0xbd],
+  f4: [0x3e, 0xbe], f5: [0x3f, 0xbf], f6: [0x40, 0xc0],
+  f7: [0x41, 0xc1], f8: [0x42, 0xc2], f9: [0x43, 0xc3],
+  f10: [0x44, 0xc4], f11: [0x57, 0xd7], f12: [0x58, 0xd8]
+};
+
+function sendGuestShortcut(shortcut) {
+  if (!vm || !vm.is_running()) return;
+  const scanCodes = GUEST_SHORTCUTS[shortcut];
+  if (!scanCodes) return;
+  // v86 uses PC/AT set-1 scan codes. The same semantic shortcut IDs can be
+  // mapped by future QEMU/macOS/Windows backends without changing this dock.
+  if (typeof vm.keyboard_send_scancodes === "function") {
+    vm.keyboard_send_scancodes(scanCodes);
+    $("screenContainer").focus({ preventScroll: true });
+  }
+}
+
 function sendText() {
   const input = $("commandInput");
   if (!vm || !vm.is_running() || !input.value.trim()) return;
@@ -243,6 +281,14 @@ function sendText() {
   input.value = "";
   input.blur();
 }
+$("commandDock").addEventListener("pointerdown", (event) => {
+  if (event.target.closest("button")) event.preventDefault();
+});
+$("commandDock").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-shortcut]");
+  if (!button) return;
+  sendGuestShortcut(button.dataset.shortcut);
+});
 $("retryButton").addEventListener("click", restartLinux);
 $("restartButton").addEventListener("click", restartLinux);
 $("keyboardButton").addEventListener("click", () => {
