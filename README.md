@@ -1,13 +1,14 @@
 # PocketLinux for iPad
 
-PocketLinux is an iPad app. It is not a hosted website and does not require Safari or a browser tab.
+PocketLinux is a standalone iPad app. It is not a hosted website and does not require Safari or a browser tab.
 
-## Install the app
+## Download and install
 
-1. Open the repository's **Actions** tab.
-2. Select **Build PocketLinux IPA** and open the latest successful run.
-3. Download the `PocketLinux-iPad-IPA` artifact.
-4. Import the unsigned IPA into SideStore. SideStore signs it with your Apple development certificate when installing.
+1. Open the repository's **Releases** section.
+2. Download **PocketLinux.ipa** from the release named **PocketLinux for iPad (latest)**.
+3. Import the unsigned IPA into SideStore. SideStore signs it with your Apple development certificate when installing.
+
+The release is replaced after every successful build from `main`, so it contains only the latest IPA. Older IPA releases are removed automatically.
 
 The app targets iPadOS 15 or later. The IPA is unsigned; it is not an App Store-signed release.
 
@@ -28,4 +29,4 @@ The app targets iPadOS 15 or later. The IPA is unsigned; it is not an App Store-
 
 ## Build
 
-GitHub Actions builds an unsigned iPad IPA on every push to `main`. The workflow packages the SwiftUI app and its local Linux interface resources into the IPA.
+GitHub Actions builds an unsigned iPad IPA on every push to `main`, then publishes it as the single current GitHub Release asset. The workflow also disables the obsolete GitHub Pages site and attempts to remove its old deployment entries.
