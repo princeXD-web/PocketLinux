@@ -21,7 +21,17 @@ jobs:
           test -f ios/PocketLinux/PocketLinuxApp.swift
           test -f ios/PocketLinux/www/index.html
           test -f ios/PocketLinux/www/styles.css
+          grep -q 'id="osLauncher"' ios/PocketLinux/www/index.html
+          grep -q 'id="runLinuxButton"' ios/PocketLinux/www/index.html
           grep -q 'id="commandDock"' ios/PocketLinux/www/index.html
+          grep -q 'function showLinux' ios/PocketLinux/www/app.js
+          grep -q 'function returnToLauncher' ios/PocketLinux/www/app.js
+          ! grep -q '^bootLinux();
+          grep -q 'keyboard_send_scancodes' ios/PocketLinux/www/app.js
+          test "$(grep -o 'data-shortcut=' ios/PocketLinux/www/index.html | wc -l | tr -d ' ')" -ge 20
+          test -f ios/project.yml
+          test -f .github/workflows/build-ipa.yml
+ ios/PocketLinux/www/app.js
           grep -q 'function sendGuestShortcut' ios/PocketLinux/www/app.js
           grep -q 'keyboard_send_scancodes' ios/PocketLinux/www/app.js
           test "$(grep -o 'data-shortcut=' ios/PocketLinux/www/index.html | wc -l | tr -d ' ')" -ge 20
