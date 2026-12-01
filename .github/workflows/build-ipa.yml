@@ -6,8 +6,10 @@ on:
   workflow_dispatch:
 
 concurrency:
+  # Never cancel an active macOS build just because another commit is pushed.
+  # The xcode-27 hosted runner can take time to provision; keep the build alive.
   group: pocketlinux-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
