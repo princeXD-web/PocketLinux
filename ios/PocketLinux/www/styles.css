@@ -128,3 +128,92 @@ body.linux-ready .screen-container { padding-bottom:58px; }
   }
   body.linux-ready .screen-container { padding-bottom:54px; }
 }
+
+
+[hidden] { display:none !important; }
+
+/* Compact OS picker: the app opens here and waits for an explicit Run tap. */
+.os-launcher {
+  width:min(820px,100%);
+  margin:0 auto;
+  padding:clamp(24px,6vh,58px) 0 28px;
+}
+.launcher-heading { margin:0 0 26px 2px; }
+.eyebrow,.os-kicker {
+  color:#89a4bd;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.8px;
+}
+.launcher-heading h1 {
+  margin:9px 0 10px;
+  font-size:clamp(30px,5vw,44px);
+  line-height:1.04;
+  letter-spacing:-1.7px;
+  font-weight:780;
+}
+.launcher-heading h1 span { color:#9de5bd; }
+.launcher-heading p {
+  margin:0;
+  color:#91a2b6;
+  font-size:13px;
+  line-height:1.5;
+}
+.os-list { display:grid; gap:12px; }
+.os-card {
+  display:grid;
+  grid-template-columns:82px minmax(0,1fr) auto;
+  align-items:center;
+  gap:16px;
+  min-height:112px;
+  padding:14px 17px;
+  border:1px solid #293b4e;
+  border-radius:16px;
+  background:linear-gradient(115deg,#142132,#0d1622 72%);
+  box-shadow:0 12px 28px #0002;
+}
+.os-card h2 { margin:4px 0 3px; font-size:19px; letter-spacing:-.4px; }
+.os-card p { margin:0; color:#91a2b6; font-size:11px; line-height:1.4; }
+.os-macos { border-color:#3a4657; }
+.os-windows { border-color:#284c70; }
+.os-linux { border-color:#315c4b; background:linear-gradient(115deg,#142b25,#0d1920 75%); }
+.laptop-art { width:76px; height:56px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.laptop-screen {
+  position:relative; width:64px; height:43px; border:3px solid #aebdcb; border-bottom-width:4px;
+  border-radius:6px 6px 3px 3px; background:linear-gradient(145deg,#243b52,#101b29);
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+}
+.laptop-base { width:76px; height:5px; border-radius:2px 2px 8px 8px; background:linear-gradient(90deg,#7d8b9b,#d3dce5,#7d8b9b); }
+.os-symbol { color:#c3d6e9; font-size:23px; line-height:1; }
+.os-window { position:absolute; right:7px; bottom:6px; width:23px; height:17px; border:1px solid #8cb4dc; border-radius:3px; background:#244c6b; }
+.windows-mark { color:#70b8ff; font-size:29px; line-height:1; }
+.linux-mark { color:#a5e9c1; font-size:31px; line-height:1; }
+.linux-window { border-color:#8de2b2; background:#285943; }
+.os-run {
+  min-width:88px; padding:10px 14px; border:0; border-radius:10px;
+  background:#9de5bd; color:#10251c; font-size:12px; font-weight:800;
+}
+.os-run span { margin-left:5px; }
+.os-run.unavailable {
+  min-width:108px; background:#202d3b; color:#8fa1b4;
+  border:1px solid #35475a; font-size:10px; cursor:not-allowed;
+}
+.launcher-note { display:flex; align-items:center; gap:8px; margin:18px 2px 0; color:#8294a8; font-size:10px; }
+.note-dot { width:7px; height:7px; border-radius:50%; background:#79d6a1; }
+.exit-launcher {
+  display:none; position:fixed; z-index:12; top:calc(12px + env(safe-area-inset-top)); left:12px;
+  padding:8px 12px; border:1px solid #ffffff30; border-radius:10px;
+  background:#101a27dd; color:#eaf2fa; font-size:12px; font-weight:700;
+  backdrop-filter:blur(14px);
+}
+body.linux-ready .exit-launcher { display:block; }
+@media(max-width:650px) {
+  .os-launcher { padding:28px 0 20px; }
+  .launcher-heading { margin-bottom:20px; }
+  .os-card { grid-template-columns:66px minmax(0,1fr) auto; gap:10px; min-height:98px; padding:12px; }
+  .laptop-art { transform:scale(.83); transform-origin:left center; width:60px; }
+  .os-card h2 { font-size:17px; }
+  .os-card p { font-size:10px; }
+  .os-run { min-width:66px; padding:10px 9px; }
+  .os-run.unavailable { min-width:84px; font-size:9px; }
+}
