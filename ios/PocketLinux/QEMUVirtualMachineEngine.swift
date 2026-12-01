@@ -48,6 +48,10 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
         // gives the app a long sandbox path; adding a subdirectory would exceed
         // sockaddr_un.sun_path's 104-byte limit.
         let socketDir = FileManager.default.temporaryDirectory
+        let longestSocketPath = socketDir.appendingPathComponent("hvc11.sock").path
+        guard longestSocketPath.utf8.count < 104 else {
+            throw QEMUEngineError.missingResource("This iPad's temporary directory path is too long for QEMU's Unix console sockets.")
+        }
         let socketNames = ["monitor", "agent", "control", "serial", "management"] + (0..<12).map { "hvc\($0)" }
         for name in socketNames {
             let staleSocket = socketDir.appendingPathComponent("\(name).sock")
@@ -92,7 +96,7 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
 
                 // QEMU starts on its own worker thread. Wait for its hvc0
                 // listener, then attach the native terminal to the guest.
-                let deadline = Date().addingTimeInterval(60)
+                let deadline = Date().addingTimeInterval(30)
                 var fd: Int32 = -1
                 while Date() < deadline {
                     fd = socketDir.path.withCString { pocketlinux_connect_console($0) }
@@ -101,8 +105,12 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
                 }
 
                 if fd < 0 {
+                    socketDir.path.withCString { _ = pocketlinux_monitor_command($0, "quit") }
+                    let logText = (try? String(contentsOf: serialLog, encoding: .utf8)) ?? ""
+                    let logTail = String(logText.suffix(2400))
+                    let detail = logTail.isEmpty ? "No serial output was captured." : "Serial output:\\n\\(logTail)"
                     continuation.resume(throwing: QEMUEngineError.consoleUnavailable(
-                        "QEMU started but its Linux console did not become available. Check the serial log in Files → On My iPad → PocketLinux."
+                        "QEMU did not expose its Linux console within 30 seconds. \\(detail)"
                     ))
                 } else {
                     continuation.resume(returning: fd)
