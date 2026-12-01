@@ -44,9 +44,18 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
         try FileManager.default.createDirectory(at: logsFolder, withIntermediateDirectories: true)
 
         // Keep Unix-domain socket paths short enough for sockaddr_un.sun_path.
+        // Use NSTemporaryDirectory itself, matching the upstream launcher. iOS
+        // gives the app a long sandbox path; adding a subdirectory would exceed
+        // sockaddr_un.sun_path's 104-byte limit.
         let socketDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pl-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: socketDir, withIntermediateDirectories: true)
+        let socketNames = ["monitor", "agent", "control", "serial", "management"] + (0..<12).map { "hvc\($0)" }
+        for name in socketNames {
+            let staleSocket = socketDir.appendingPathComponent("\(name).sock")
+            let attributes = try? FileManager.default.attributesOfItem(atPath: staleSocket.path)
+            if attributes?[.type] as? FileAttributeType == .typeSocket {
+                try? FileManager.default.removeItem(at: staleSocket)
+            }
+        }
         let serialLog = logsFolder.appendingPathComponent("linux-serial.log")
         try? FileManager.default.removeItem(at: serialLog)
 
