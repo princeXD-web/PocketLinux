@@ -2,26 +2,22 @@ import Foundation
 import SwiftUI
 
 enum GuestOperatingSystem: String, CaseIterable, Identifiable, Codable {
-    case macOS, windows, linux
+    case linux
     var id: String { rawValue }
     var title: String {
-        switch self { case .macOS: return "macOS"; case .windows: return "Windows"; case .linux: return "Linux" }
+        return "Linux"
     }
     var vendor: String {
-        switch self { case .macOS: return "Apple"; case .windows: return "Microsoft"; case .linux: return "Open source" }
+        return "Open source"
     }
     var subtitle: String {
-        switch self { case .macOS: return "Apple desktop operating system"; case .windows: return "Windows virtual computer"; case .linux: return "Linux virtual computer" }
+        return "Linux virtual computer"
     }
     var symbol: String {
-        switch self { case .macOS: return "apple.logo"; case .windows: return "square.grid.2x2"; case .linux: return "terminal" }
+        return "terminal"
     }
     var tint: Color {
-        switch self {
-        case .macOS: return Color(red: 0.75, green: 0.78, blue: 0.92)
-        case .windows: return Color(red: 0.36, green: 0.70, blue: 1.0)
-        case .linux: return Color(red: 0.61, green: 0.91, blue: 0.75)
-        }
+        return Color(red: 0.61, green: 0.91, blue: 0.75)
     }
 }
 
@@ -35,7 +31,7 @@ struct VirtualMachineProfile: Identifiable, Codable, Equatable {
     var imageBookmark: Data?
     static func standard(for os: GuestOperatingSystem) -> VirtualMachineProfile {
         VirtualMachineProfile(id: os.rawValue, operatingSystem: os, name: os.title,
-                              memoryMiB: os == .windows ? 4096 : 2048, cpuCores: 2,
+                              memoryMiB: 2048, cpuCores: 2,
                               diskGiB: 32, imageBookmark: nil)
     }
 }
