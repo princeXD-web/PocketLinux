@@ -32,9 +32,9 @@ final class QEMUVirtualMachineEngine: VirtualMachineEngine {
         guard let qemuImage = qemuCandidates.first(where: {
             FileManager.default.isReadableFile(atPath: $0.path)
         }) else {
-            let attempted = qemuCandidates.map(\\.path).joined(separator: "\\n")
+            let attempted = qemuCandidates.map(\.path).joined(separator: "\n")
             throw QEMUEngineError.missingResource(
-                "The embedded QEMU framework binary cannot be read. Checked:\\n\\(attempted)"
+                "The embedded QEMU framework binary cannot be read. Checked:\n\(attempted)"
             )
         }
         let kernel = resources.appendingPathComponent("bzImage")
