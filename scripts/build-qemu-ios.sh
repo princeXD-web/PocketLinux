@@ -16,7 +16,9 @@ fi
 make -C "$UPSTREAM" deps GUEST=prebuilt
 
 QEMU_FRAMEWORK="$FRAMEWORKS/qemu-x86_64-softmmu.framework"
-test -s "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
+test -r "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
+file "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
+xcrun lipo -verify_arch arm64 "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
 test -s "$UPSTREAM/assets/bzImage"
 test -s "$UPSTREAM/assets/initrd.img"
 
@@ -26,6 +28,10 @@ for framework in "$FRAMEWORKS"/*.framework; do
   [[ -d "$framework" ]] || continue
   cp -R "$framework" "$APP/Resources/QEMU/"
 done
+
+STAGED_QEMU="$APP/Resources/QEMU/qemu-x86_64-softmmu.framework/qemu-x86_64-softmmu"
+test -r "$STAGED_QEMU"
+xcrun lipo -verify_arch arm64 "$STAGED_QEMU"
 
 cp "$UPSTREAM/assets/bzImage" "$APP/Resources/Linux/"
 cp "$UPSTREAM/assets/initrd.img" "$APP/Resources/Linux/"
