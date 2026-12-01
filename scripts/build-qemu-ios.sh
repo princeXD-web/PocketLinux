@@ -30,7 +30,7 @@ done
 cp "$UPSTREAM/assets/bzImage" "$APP/Resources/Linux/"
 cp "$UPSTREAM/assets/initrd.img" "$APP/Resources/Linux/"
 cp "$UPSTREAM/tctiSH/qemu_launcher.c" "$APP/QEMULauncher.c"
-cp "$UPSTREAM/tctiSH/qemu_launcher.h" "$APP/QEMULauncher.h"
+cp "$UPSTREAM/tctiSH/qemu_launcher.h" "$APP/qemu_launcher.h"
 
 if [[ -d "$SYSROOT/share/qemu" ]]; then
   cp -R "$SYSROOT/share/qemu" "$APP/Resources/QEMU/firmware"
