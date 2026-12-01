@@ -11,6 +11,32 @@ targets:
       - path: PocketLinux
         excludes:
           - www/**
+    resources:
+      - path: PocketLinux/Resources/Linux
+      - path: PocketLinux/Resources/QEMU/firmware
+    frameworks:
+      - path: PocketLinux/Resources/QEMU/qemu-x86_64-softmmu.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/glib-2.0.0.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/gobject-2.0.0.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/gio-2.0.0.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/gmodule-2.0.0.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/gthread-2.0.0.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/pixman-1.0.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/ffi.8.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/intl.8.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/iconv.2.framework
+        embed: true
+      - path: PocketLinux/Resources/QEMU/charset.1.framework
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.princexd.pocketlinux
@@ -20,7 +46,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: PocketLinux
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         CODE_SIGN_STYLE: Manual
+        HEADER_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/PocketLinux"
