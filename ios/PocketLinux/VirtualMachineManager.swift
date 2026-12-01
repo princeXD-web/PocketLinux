@@ -114,7 +114,7 @@ final class VirtualMachineManager: ObservableObject {
     }
     func start(_ os: GuestOperatingSystem) async {
         guard let engine = engines[os] else {
-            states[os] = .failed("Native QEMU engine is not integrated.")
+            states[os] = .failed("Upstream QEMU engine is not integrated.")
             lastError = "\(os.title) cannot start yet: its native VM engine is not connected."
             return
         }
