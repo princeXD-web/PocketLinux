@@ -30,7 +30,8 @@ static int connect_unix_socket(const char *path) {
     address.sun_len = (uint8_t)(offsetof(struct sockaddr_un, sun_path) + strlen(address.sun_path) + 1);
 #endif
 
-    if (connect(fd, (struct sockaddr *)&address, sizeof(address)) != 0) {
+    socklen_t addressLength = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + strlen(address.sun_path) + 1);
+    if (connect(fd, (struct sockaddr *)&address, addressLength) != 0) {
         close(fd);
         return -1;
     }
