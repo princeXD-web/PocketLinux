@@ -72,11 +72,16 @@ jobs:
           test -s "$APP_PATH/www/styles.css"
           test -s "$APP_PATH/www/assets/linux.iso"
           test "$(stat -f%z "$APP_PATH/www/assets/linux.iso")" -gt 1000000
+          # Confirm this is an ISO-9660 image, not an HTML error page.
+          dd if="$APP_PATH/www/assets/linux.iso" bs=1 skip=32769 count=5 2>/dev/null | grep -q "CD001"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/PocketLinux.app
           cd build/ipa
           zip -qry PocketLinux.ipa Payload
           test -s PocketLinux.ipa
+          IPA_BYTES="$(stat -f%z PocketLinux.ipa)"
+          echo "IPA size: $IPA_BYTES bytes"
+          test "$IPA_BYTES" -le 20971520
 
       - name: Publish the one current IPA in GitHub Releases
         env:
