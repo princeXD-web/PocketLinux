@@ -57,6 +57,10 @@ jobs:
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
           test -d "$APP_PATH"
+          # Fail the release if Xcode omitted the bundled app interface.
+          test -s "$APP_PATH/www/index.html"
+          test -s "$APP_PATH/www/app.js"
+          test -s "$APP_PATH/www/styles.css"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/PocketLinux.app
           cd build/ipa
