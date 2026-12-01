@@ -7,34 +7,24 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  deployments: write
 
 jobs:
   build-ipa:
-    runs-on: macos-15
+    # The upstream TCTI/QEMU build currently requires the current Xcode toolchain.
+    runs-on: xcode-27
+    timeout-minutes: 180
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Disable obsolete GitHub Pages publishing
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Pages is not part of PocketLinux. Disable the Pages site and
-          # remove its old deployment records/environment where permitted.
-          gh api --method DELETE "repos/$GITHUB_REPOSITORY/pages" || true
-          gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" --jq '.[].id' | while read -r deployment_id; do
-            [ -n "$deployment_id" ] || continue
-            gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" \
-              -f state=inactive \
-              -f description="Obsolete GitHub Pages deployment removed" || true
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/deployments/$deployment_id" || true
-          done
-          gh api --method DELETE "repos/$GITHUB_REPOSITORY/environments/github-pages" || true
+      - name: Install Nix build environment
+        uses: cachix/install-nix-action@v31
+
+      - name: Build real iOS ARM64 QEMU and stage Linux boot resources
+        run: bash scripts/build-qemu-ios.sh
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -60,24 +50,23 @@ jobs:
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
           test -d "$APP_PATH"
-          # Native SwiftUI app: no web assets are packaged.
+          test -d "$APP_PATH/qemu-x86_64-softmmu.framework"
+          test -s "$APP_PATH/bzImage"
+          test -s "$APP_PATH/initrd.img"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/PocketLinux.app
           cd build/ipa
           zip -qry PocketLinux.ipa Payload
           test -s PocketLinux.ipa
-          IPA_BYTES="$(stat -f%z PocketLinux.ipa)"
-          echo "IPA size: $IPA_BYTES bytes"
+          echo "IPA size: $(stat -f%z PocketLinux.ipa) bytes"
 
       - name: Publish the one current IPA in GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Keep a single rolling release so outdated IPA files are not left
-          # beside the current build in the Releases section.
           gh release delete latest --yes --cleanup-tag || true
           gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" || true
           gh release create latest build/ipa/PocketLinux.ipa \
             --target "$GITHUB_SHA" \
             --title "PocketLinux for iPad (latest)" \
-            --notes "Unsigned iPad IPA built from commit $GITHUB_SHA. Import it into SideStore to sign and install."
+            --notes "Unsigned iPad IPA built from commit $GITHUB_SHA. QEMU framework and Linux boot resources are bundled. Import into SideStore to sign and install."
