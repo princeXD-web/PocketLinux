@@ -1,13 +1,13 @@
 "use strict";
 
-const V86_REV = "3d290f2fcdde31e41a70374fc87fc6ba19bc6849";
-const IMAGES_REV = "db92d8fd4a53dbd73b8e0588bb4bd8fe37a1975a";
 const ASSETS = [
-  { key: "runtime", url: `https://cdn.jsdelivr.net/gh/copy/v86@${V86_REV}/build/libv86.js`, name: "Linux emulator" },
-  { key: "wasm", url: `https://cdn.jsdelivr.net/gh/copy/v86@${V86_REV}/build/v86.wasm`, name: "CPU engine" },
-  { key: "bios", url: `https://raw.githubusercontent.com/copy/v86/${V86_REV}/bios/seabios.bin`, name: "system BIOS" },
-  { key: "vga", url: `https://raw.githubusercontent.com/copy/v86/${V86_REV}/bios/vgabios.bin`, name: "display BIOS" },
-  { key: "linux", url: `https://raw.githubusercontent.com/copy/images/${IMAGES_REV}/linux.iso`, name: "Linux system image" }
+  // v86's build directory is generated, not committed to its Git repository.
+  // Use the published npm package for the actual browser runtime and WebAssembly.
+  { key: "runtime", url: "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/libv86.js", name: "Linux emulator" },
+  { key: "wasm", url: "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/v86.wasm", name: "CPU engine" },
+  { key: "bios", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/seabios.bin", name: "system BIOS" },
+  { key: "vga", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/vgabios.bin", name: "display BIOS" },
+  { key: "linux", url: "https://copy.sh/v86/images/linux.iso", name: "Linux system image" }
 ];
 const CACHE_NAME = "pocketlinux-assets-v3";
 const DB_NAME = "PocketLinuxAssets";
@@ -82,8 +82,13 @@ async function localAsset(asset, index) {
       throw new Error("The " + asset.name + " has not been downloaded yet. Connect to Wi-Fi once and open PocketLinux; it will save the Linux files for offline use.");
     }
     setBoot("Preparing Linux", "Downloading " + asset.name + "…", Math.round(index / ASSETS.length * 85));
-    const response = await fetch(asset.url, { mode: "cors" });
-    if (!response.ok || response.type === "opaque") throw new Error("Could not download " + asset.name + ". Check your internet connection and retry.");
+    let response;
+    try {
+      response = await fetch(asset.url, { mode: "cors", cache: "no-store" });
+    } catch (networkError) {
+      throw new Error("Network request failed for " + asset.name + " (" + new URL(asset.url).hostname + "). " + (networkError && networkError.message ? networkError.message : "Check the connection and retry."));
+    }
+    if (!response.ok || response.type === "opaque") throw new Error("Could not download " + asset.name + " (HTTP " + response.status + "). Check the connection and retry.");
     blob = await response.blob();
     await saveAsset(asset.key, blob);
   }
@@ -105,6 +110,7 @@ async function loadV86(runtimeUrl) {
 async function bootLinux() {
   if (starting || (vm && vm.is_running())) return;
   starting = true;
+  document.body.classList.remove("linux-ready");
   $("retryButton").hidden = true;
   $("keyboardPanel").hidden = true;
   setBoot("Starting PocketLinux", "Loading Linux directly on this device…", 2);
@@ -123,7 +129,7 @@ async function bootLinux() {
       wasm_path: files.wasm,
       memory_size: 128 * 1024 * 1024,
       vga_memory_size: 4 * 1024 * 1024,
-      screen: { container: screen, use_graphical_text: true },
+      screen_container: screen,
       bios: { url: files.bios },
       vga_bios: { url: files.vga },
       cdrom: { url: files.linux },
@@ -134,11 +140,13 @@ async function bootLinux() {
     vm.add_listener("emulator-ready", () => {
       $("bootOverlay").hidden = true;
       $("runningDot").classList.add("active");
+      document.body.classList.add("linux-ready");
       $("storageHint").textContent = "Linux is running locally. Internet inside Linux follows your iPad's connection.";
     });
     vm.add_listener("emulator-started", () => {
       $("bootOverlay").hidden = true;
       $("runningDot").classList.add("active");
+      document.body.classList.add("linux-ready");
     });
     vm.add_listener("download-error", (event) => {
       setBoot("Linux resource error", "Could not load " + (event.file_name || "a virtual machine resource") + ".", 0, true);
