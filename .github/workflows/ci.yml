@@ -28,6 +28,7 @@ jobs:
           test -f ios/PocketLinux/pocketlinux_qemu_bridge.c
           test -f ios/PocketLinux/pocketlinux_qemu_bridge.h
           grep -q 'pocketlinux_start_qemu' ios/PocketLinux/QEMUVirtualMachineEngine.swift
+          ! grep -Fq '\\(detail)' ios/PocketLinux/QEMUVirtualMachineEngine.swift
           grep -q 'run_background_qemu' ios/PocketLinux/pocketlinux_qemu_bridge.c
           ! grep -R -E 'WKWebView|WebKit|UIViewRepresentable' ios/PocketLinux --include='*.swift'
           grep -q 'struct PocketLinuxRootView: View' ios/PocketLinux/PocketLinuxApp.swift
