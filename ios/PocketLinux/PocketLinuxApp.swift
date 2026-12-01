@@ -63,7 +63,7 @@ struct PocketLinuxRootView: View {
                 Text("PocketLinux")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
-                Text("POCKET EMULATOR")
+                Text("LINUX VIRTUAL MACHINE")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .kerning(1.8)
                     .foregroundColor(PocketPalette.muted)
@@ -85,11 +85,11 @@ struct PocketLinuxRootView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Your computers.")
+            Text("Your Linux computer.")
                 .foregroundColor(.white)
-            + Text("\nOne iPad.")
+            + Text("\nOn your iPad.")
                 .foregroundColor(PocketPalette.mint)
-            Text("Choose an operating system. Your virtual machines stay on this iPad.")
+            Text("A Linux virtual machine, built for iPad.")
                 .font(.system(size: 14))
                 .foregroundColor(PocketPalette.muted)
                 .lineSpacing(3)
@@ -117,7 +117,7 @@ struct PocketLinuxRootView: View {
             Circle().fill(PocketPalette.mint).frame(width: 7, height: 7)
             Text("Native iPad interface")
             Spacer()
-            Text("VM ENGINE SETUP IN PROGRESS")
+            Text("LINUX ENGINE IN PROGRESS")
                 .kerning(0.8)
         }
         .font(.system(size: 9, weight: .semibold, design: .rounded))
