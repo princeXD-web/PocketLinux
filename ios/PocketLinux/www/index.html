@@ -14,16 +14,43 @@
     <div class="connection"><i id="connectionDot"></i><span id="connectionText">Checking connection</span></div>
   </header>
   <main>
-    <section class="machine">
+    <section class="os-launcher" id="osLauncher">
+      <div class="launcher-heading">
+        <div class="eyebrow">POCKET EMULATOR</div>
+        <h1>Your computers.<br><span>One iPad.</span></h1>
+        <p>Choose an operating system to start. Nothing launches until you press Run.</p>
+      </div>
+      <div class="os-list">
+        <article class="os-card os-macos">
+          <div class="laptop-art" aria-hidden="true"><div class="laptop-screen"><span class="os-symbol">●</span><span class="os-window"></span></div><div class="laptop-base"></div></div>
+          <div class="os-details"><span class="os-kicker">APPLE</span><h2>macOS</h2><p>Apple desktop operating system</p></div>
+          <button class="os-run unavailable" type="button" disabled title="QEMU macOS virtual machine backend is not integrated yet">Engine required</button>
+        </article>
+        <article class="os-card os-windows">
+          <div class="laptop-art" aria-hidden="true"><div class="laptop-screen"><span class="windows-mark">▦</span></div><div class="laptop-base"></div></div>
+          <div class="os-details"><span class="os-kicker">MICROSOFT</span><h2>Windows</h2><p>Windows desktop operating system</p></div>
+          <button class="os-run unavailable" type="button" disabled title="QEMU Windows virtual machine backend is not integrated yet">Engine required</button>
+        </article>
+        <article class="os-card os-linux">
+          <div class="laptop-art" aria-hidden="true"><div class="laptop-screen"><span class="linux-mark">⌁</span><span class="os-window linux-window"></span></div><div class="laptop-base"></div></div>
+          <div class="os-details"><span class="os-kicker">OPEN SOURCE</span><h2>Linux</h2><p>Start the installed Linux virtual machine</p></div>
+          <button class="os-run" id="runLinuxButton" type="button">Run <span aria-hidden="true">↗</span></button>
+        </article>
+      </div>
+      <div class="launcher-note"><span class="note-dot"></span> Runs locally on this iPad · No cloud desktop</div>
+    </section>
+    <section class="machine" hidden>
       <div class="machine-head">
         <div><span class="running-dot" id="runningDot"></span><strong>Linux PC</strong><span class="local-tag">RUNNING LOCALLY</span></div>
         <div class="actions">
           <button id="keyboardButton" type="button">Keyboard</button>
+          <button id="backToOSButton" type="button">All OS</button>
           <button id="fullscreenButton" type="button">Full screen</button>
           <button id="restartButton" type="button">Restart</button>
         </div>
       </div>
       <div class="screen-frame" id="screenFrame">
+        <button class="exit-launcher" id="exitLauncherButton" type="button">‹ All OS</button>
         <div id="screenContainer" class="screen-container" tabindex="0" aria-label="Linux computer screen">
           <div style="white-space:pre;font:14px monospace;line-height:14px"></div>
           <canvas style="display:none"></canvas>
