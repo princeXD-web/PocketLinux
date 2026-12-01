@@ -127,31 +127,78 @@ async function bootLinux() {
     const canvasScreen = document.createElement("canvas");
     canvasScreen.style.display = "none";
     screen.replaceChildren(textScreen, canvasScreen);
+    setBoot("Initializing virtual computer", "Preparing the CPU and Linux devices…", 92);
+    // Keep the VM memory modest for older iPads. The bundled v86 Linux image
+    // is a lightweight 32-bit guest and does not need 128 MiB to start.
     vm = new window.V86({
       wasm_path: files.wasm,
-      memory_size: 128 * 1024 * 1024,
-      vga_memory_size: 4 * 1024 * 1024,
+      memory_size: 64 * 1024 * 1024,
+      vga_memory_size: 2 * 1024 * 1024,
       screen_container: screen,
       bios: { url: files.bios },
       vga_bios: { url: files.vga },
-      cdrom: { url: files.linux },
+      cdrom: { url: files["linux-bundled-v1"] },
       net_device: { type: "ne2k", relay_url: "wss://relay.widgetry.org/" },
-      autostart: true,
+      autostart: false,
       disable_speaker: true
     });
+
+    let vmReady = false;
+    let vmStarted = false;
+    let firstScreenOutput = false;
+    const bootTimeout = window.setTimeout(() => {
+      if (!vmStarted) {
+        setBoot(
+          "Linux startup timed out",
+          vmReady
+            ? "The virtual computer initialized, but Linux did not begin running. Restart and try again."
+            : "The emulator did not finish initializing. This may be a WebAssembly memory or compatibility issue on this iPad.",
+          0,
+          true
+        );
+        starting = false;
+        try { if (vm) vm.stop(); } catch (_) {}
+      }
+    }, 60000);
+
+    vm.add_listener("emulator-loaded", () => {
+      setBoot("Initializing virtual computer", "Emulator files loaded; preparing virtual hardware…", 93);
+    });
     vm.add_listener("emulator-ready", () => {
+      vmReady = true;
+      setBoot("Booting Linux", "Virtual computer ready; starting the Linux system…", 95);
+      try {
+        vm.run();
+      } catch (error) {
+        window.clearTimeout(bootTimeout);
+        setBoot("Could not start Linux", error && error.message ? error.message : "The virtual CPU could not start.", 0, true);
+        starting = false;
+      }
+    });
+    vm.add_listener("emulator-started", () => {
+      vmStarted = true;
+      window.clearTimeout(bootTimeout);
+      setBoot("Booting Linux", "Linux is starting. Waiting for its display…", 98);
+    });
+    vm.add_listener("screen-set-size", () => {
+      firstScreenOutput = true;
       $("bootOverlay").hidden = true;
       $("runningDot").classList.add("active");
       document.body.classList.add("linux-ready");
       $("storageHint").textContent = "Linux is running locally. Internet inside Linux follows your iPad's connection.";
     });
-    vm.add_listener("emulator-started", () => {
+    vm.add_listener("screen-put-char", () => {
+      if (firstScreenOutput) return;
+      firstScreenOutput = true;
       $("bootOverlay").hidden = true;
       $("runningDot").classList.add("active");
       document.body.classList.add("linux-ready");
+      $("storageHint").textContent = "Linux is running locally. Internet inside Linux follows your iPad's connection.";
     });
     vm.add_listener("download-error", (event) => {
+      window.clearTimeout(bootTimeout);
       setBoot("Linux resource error", "Could not load " + (event.file_name || "a virtual machine resource") + ".", 0, true);
+      starting = false;
     });
   } catch (error) {
     setBoot("PocketLinux could not start", error && error.message ? error.message : "An unexpected error occurred.", 0, true);
