@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "PocketLinux",
+  "short_name": "PocketLinux",
+  "description": "An offline-first local Linux emulator for iPad and the web.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#10141d",
+  "theme_color": "#10141d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
