@@ -1,4 +1,4 @@
-name: PocketLinux checks
+name: PocketLinux app checks
 
 on:
   push:
@@ -14,7 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
-        run: node --check app.js
-      - name: Validate web app manifest
-        run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+      - name: Check bundled app JavaScript
+        run: node --check ios/PocketLinux/www/app.js
+      - name: Verify iPad app sources
+        run: |
+          test -f ios/PocketLinux/PocketLinuxApp.swift
+          test -f ios/PocketLinux/www/index.html
+          test -f ios/PocketLinux/www/styles.css
+          test -f ios/project.yml
+          test -f .github/workflows/build-ipa.yml
