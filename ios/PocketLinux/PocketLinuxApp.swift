@@ -9,6 +9,7 @@ struct PocketLinuxApp: App {
             PocketLinuxView()
                 .ignoresSafeArea()
                 .preferredColorScheme(.dark)
+                .statusBarHidden(true)
         }
     }
 }
