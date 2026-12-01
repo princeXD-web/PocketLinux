@@ -51,6 +51,10 @@ jobs:
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
           test -d "$APP_PATH"
           test -d "$APP_PATH/Frameworks/qemu-x86_64-softmmu.framework"
+          # XcodeGen does not reliably preserve both Linux boot files as bundle resources.
+          # Copy them explicitly from the staged source before validating the IPA.
+          install -m 0644 ios/PocketLinux/Resources/Linux/bzImage "$APP_PATH/bzImage"
+          install -m 0644 ios/PocketLinux/Resources/Linux/initrd.img "$APP_PATH/initrd.img"
           test -s "$APP_PATH/bzImage"
           test -s "$APP_PATH/initrd.img"
           mkdir -p build/ipa/Payload
