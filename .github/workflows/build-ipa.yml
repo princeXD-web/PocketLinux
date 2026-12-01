@@ -1,0 +1,58 @@
+name: Build PocketLinux IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Prepare bundled web app
+        run: |
+          mkdir -p ios/www
+          cp index.html app.js styles.css manifest.webmanifest icon.svg sw.js ios/www/
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec ios/project.yml --project ios/PocketLinux.xcodeproj
+
+      - name: Build for iPad (unsigned; SideStore signs on install)
+        run: |
+          xcodebuild \
+            -project ios/PocketLinux.xcodeproj \
+            -scheme PocketLinux \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/PocketLinux.app
+          cd build/ipa
+          zip -qry PocketLinux.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocketLinux-iPad-IPA
+          path: build/ipa/PocketLinux.ipa
+          if-no-files-found: error
+          retention-days: 30
