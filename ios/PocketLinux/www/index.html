@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="PocketLinux runs a local Linux virtual machine in your browser.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>PocketLinux</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="PocketLinux"><span class="brand-mark">P</span> PocketLinux</a>
+    <div class="connection"><i id="connectionDot"></i><span id="connectionText">Checking connection</span></div>
+  </header>
+  <main>
+    <section class="machine">
+      <div class="machine-head">
+        <div><span class="running-dot" id="runningDot"></span><strong>Linux PC</strong><span class="local-tag">RUNNING LOCALLY</span></div>
+        <div class="actions">
+          <button id="keyboardButton" type="button">Keyboard</button>
+          <button id="fullscreenButton" type="button">Full screen</button>
+          <button id="restartButton" type="button">Restart</button>
+        </div>
+      </div>
+      <div class="screen-frame" id="screenFrame">
+        <div id="screenContainer" class="screen-container" tabindex="0" aria-label="Linux computer screen">
+          <div style="white-space:pre;font:14px monospace;line-height:14px"></div>
+          <canvas style="display:none"></canvas>
+        </div>
+        <div class="boot-overlay" id="bootOverlay">
+          <div class="spinner"></div>
+          <strong id="bootTitle">Starting PocketLinux</strong>
+          <span id="bootMessage">Loading Linux directly on this device…</span>
+          <div class="boot-progress"><div id="progressBar"></div></div>
+          <button id="retryButton" type="button" hidden>Try again</button>
+        </div>
+      </div>
+      <section id="keyboardPanel" class="keyboard-panel" hidden>
+        <div class="keyboard-title"><strong>Send a command</strong><button id="closeKeyboard" type="button" aria-label="Close keyboard">×</button></div>
+        <div class="command-row"><input id="commandInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type here, then tap Send"><button id="sendButton" type="button">Send</button></div>
+        <p>Tap the Linux screen to use the iPad keyboard. This box sends text to the Linux keyboard.</p>
+      </section>
+      <p class="footnote">Linux runs on your iPad/browser, not on a cloud computer. Keep this page open while it is running.</p>
+    </section>
+  </main>
+  <footer><span>POCKETLINUX</span><span id="storageHint">First launch downloads the Linux files; later launches can work offline.</span></footer>
+  <script src="./app.js" defer></script>
+</body>
+</html>
