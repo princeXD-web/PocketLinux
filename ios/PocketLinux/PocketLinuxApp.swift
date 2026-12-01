@@ -57,16 +57,16 @@ struct PocketLinuxRootView: View {
                     .frame(width: 42, height: 42)
                 Image(systemName: "laptopcomputer")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(PocketPalette.ink)
+                    .foregroundColor(PocketPalette.ink)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("PocketLinux")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                 Text("POCKET EMULATOR")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(1.8)
-                    .foregroundStyle(PocketPalette.muted)
+                    .kerning(1.8)
+                    .foregroundColor(PocketPalette.muted)
             }
             Spacer()
             Button {
@@ -74,7 +74,7 @@ struct PocketLinuxRootView: View {
             } label: {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                     .frame(width: 42, height: 42)
                     .background(PocketPalette.panel, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(PocketPalette.stroke, lineWidth: 1))
@@ -86,16 +86,16 @@ struct PocketLinuxRootView: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your computers.")
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
             + Text("\nOne iPad.")
-                .foregroundStyle(PocketPalette.mint)
+                .foregroundColor(PocketPalette.mint)
             Text("Choose an operating system. Your virtual machines stay on this iPad.")
                 .font(.system(size: 14))
-                .foregroundStyle(PocketPalette.muted)
+                .foregroundColor(PocketPalette.muted)
                 .lineSpacing(3)
         }
         .font(.system(size: 34, weight: .bold, design: .rounded))
-        .tracking(-1.1)
+        .kerning(-1.1)
         .padding(.top, 18)
     }
 
@@ -119,10 +119,10 @@ struct PocketLinuxRootView: View {
             Text("Native iPad interface")
             Spacer()
             Text("VM ENGINE SETUP IN PROGRESS")
-                .tracking(0.8)
+                .kerning(0.8)
         }
         .font(.system(size: 9, weight: .semibold, design: .rounded))
-        .foregroundStyle(PocketPalette.muted)
+        .foregroundColor(PocketPalette.muted)
         .padding(.top, 4)
     }
 }
@@ -139,14 +139,14 @@ private struct NativeOSCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(os.vendor.uppercased())
                     .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(1.5)
-                    .foregroundStyle(os.tint)
+                    .kerning(1.5)
+                    .foregroundColor(os.tint)
                 Text(os.title)
                     .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                 Text(os.subtitle)
                     .font(.system(size: 11))
-                    .foregroundStyle(PocketPalette.muted)
+                    .foregroundColor(PocketPalette.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 2)
@@ -155,9 +155,9 @@ private struct NativeOSCard: View {
                     .font(.system(size: 12, weight: .bold))
                 Text("SETUP")
                     .font(.system(size: 8, weight: .bold, design: .rounded))
-                    .tracking(0.8)
+                    .kerning(0.8)
             }
-            .foregroundStyle(os.tint)
+            .foregroundColor(os.tint)
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 14)
@@ -182,7 +182,7 @@ private struct LaptopGlyph: View {
                     .stroke(Color.white.opacity(0.68), lineWidth: 2.5)
                 Image(systemName: os.symbol)
                     .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(os.tint)
+                    .foregroundColor(os.tint)
             }
             .frame(width: 61, height: 43)
             .padding(.horizontal, 6)
