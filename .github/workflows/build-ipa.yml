@@ -62,7 +62,12 @@ jobs:
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/PocketLinux.app"
           test -d "$APP_PATH"
-          test -d "$APP_PATH/Frameworks/qemu-x86_64-softmmu.framework"
+          QEMU_FRAMEWORK="$APP_PATH/Frameworks/qemu-x86_64-softmmu.framework"
+          test -d "$QEMU_FRAMEWORK"
+          test -r "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
+          /usr/bin/file "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
+          xcrun lipo -verify_arch arm64 "$QEMU_FRAMEWORK/qemu-x86_64-softmmu"
+          test -s "$QEMU_FRAMEWORK/Info.plist"
           # XcodeGen does not reliably preserve both Linux boot files as bundle resources.
           # Copy them explicitly from the staged source before validating the IPA.
           install -m 0644 ios/PocketLinux/Resources/Linux/bzImage "$APP_PATH/bzImage"
