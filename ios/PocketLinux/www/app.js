@@ -7,9 +7,11 @@ const ASSETS = [
   { key: "wasm", url: "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/v86.wasm", name: "CPU engine" },
   { key: "bios", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/seabios.bin", name: "system BIOS" },
   { key: "vga", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/vgabios.bin", name: "display BIOS" },
-  { key: "linux", url: "https://i.copy.sh/linux.iso", name: "Linux system image" }
+  // The Linux disk image is bundled in the IPA and served from the app origin.
+  // This avoids cross-origin fetch failures in WKWebView when loading from an app bundle.
+  { key: "linux-bundled-v1", url: "./assets/linux.iso", name: "Linux system image" }
 ];
-const CACHE_NAME = "pocketlinux-assets-v4";
+const CACHE_NAME = "pocketlinux-assets-v5";
 const DB_NAME = "PocketLinuxAssets";
 const $ = (id) => document.getElementById(id);
 let vm = null;
