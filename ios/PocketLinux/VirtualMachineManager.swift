@@ -78,7 +78,7 @@ final class GuestDisplayModel: ObservableObject {
 @MainActor
 protocol VirtualMachineEngine: AnyObject {
     var display: GuestDisplayModel { get }
-    func start(profile: VirtualMachineProfile) async throws
+    func start(profile: VirtualMachineProfile, diskURL: URL) async throws
     func stop() async
     func send(_ key: GuestKey)
 }
@@ -91,6 +91,7 @@ final class VirtualMachineManager: ObservableObject {
     @Published var lastError: String?
     private let storageKey = "PocketLinux.native.vmProfiles.v1"
     private var engines: [GuestOperatingSystem: VirtualMachineEngine] = [:]
+    private let diskStore = PersistentDiskStore()
 
     init() {
         if let data = UserDefaults.standard.data(forKey: storageKey),
@@ -112,16 +113,22 @@ final class VirtualMachineManager: ObservableObject {
         profiles[index] = profile
         persist()
     }
+    func diskURL(for os: GuestOperatingSystem) throws -> URL {
+        try diskStore.prepareDisk(for: profile(for: os))
+    }
+
     func start(_ os: GuestOperatingSystem) async {
-        guard let engine = engines[os] else {
-            states[os] = .failed("Upstream QEMU engine is not integrated.")
-            lastError = "\(os.title) cannot start yet: its native VM engine is not connected."
-            return
-        }
         states[os] = .preparing
         activeOS = os
         do {
-            try await engine.start(profile: profile(for: os))
+            let disk = try diskURL(for: os)
+            guard let engine = engines[os] else {
+                states[os] = .failed("QEMU runtime is not linked into this build. Your persistent disk has been created and retained.")
+                lastError = "The Linux disk is stored at \(disk.lastPathComponent), but the QEMU runtime is not linked yet."
+                activeOS = nil
+                return
+            }
+            try await engine.start(profile: profile(for: os), diskURL: disk)
             states[os] = .running
         } catch {
             states[os] = .failed(error.localizedDescription)
@@ -141,5 +148,47 @@ final class VirtualMachineManager: ObservableObject {
     private func persist() {
         guard let data = try? JSONEncoder().encode(profiles) else { return }
         UserDefaults.standard.set(data, forKey: storageKey)
+    }
+}
+
+/// Owns the guest's durable virtual disk inside Application Support.
+/// The raw image is sparse: its logical capacity is the configured disk size,
+/// while APFS allocates physical blocks only as the guest writes them.
+struct PersistentDiskStore {
+    private let fileManager = FileManager.default
+
+    func prepareDisk(for profile: VirtualMachineProfile) throws -> URL {
+        let root = try fileManager.url(for: .applicationSupportDirectory,
+                                       in: .userDomainMask, appropriateFor: nil,
+                                       create: true)
+            .appendingPathComponent("PocketLinux/VMs/\(profile.operatingSystem.rawValue)",
+                                    isDirectory: true)
+        try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+        let image = root.appendingPathComponent("system.raw")
+        let requestedBytes = UInt64(profile.diskGiB) * 1_073_741_824
+
+        if !fileManager.fileExists(atPath: image.path) {
+            guard fileManager.createFile(atPath: image.path, contents: nil) else {
+                throw DiskStoreError.cannotCreateImage
+            }
+        }
+
+        let handle = try FileHandle(forWritingTo: image)
+        defer { try? handle.close() }
+        let currentBytes = try handle.seekToEnd()
+        // Never truncate an existing guest disk when the user lowers the setting.
+        // Growing is safe; shrinking could irreversibly destroy guest filesystems.
+        if currentBytes < requestedBytes {
+            try handle.truncate(atOffset: requestedBytes)
+            try handle.synchronize()
+        }
+        return image
+    }
+}
+
+enum DiskStoreError: LocalizedError {
+    case cannotCreateImage
+    var errorDescription: String? {
+        "PocketLinux could not create the persistent Linux disk image. Check available iPad storage."
     }
 }
