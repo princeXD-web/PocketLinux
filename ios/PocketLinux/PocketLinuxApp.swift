@@ -36,12 +36,22 @@ final class PocketLinuxBundleScheme: NSObject, WKURLSchemeHandler {
             case "svg": mimeType = "image/svg+xml"
             default: mimeType = "application/octet-stream"
             }
-            let response = URLResponse(
+            // Fetch() requires a successful HTTP-style status. A plain URLResponse
+            // on a custom WKURLSchemeHandler URL is exposed to JavaScript as status 0,
+            // which makes response.ok false even when the bundled file exists.
+            guard let response = HTTPURLResponse(
                 url: url,
-                mimeType: mimeType,
-                expectedContentLength: data.count,
-                textEncodingName: mimeType.hasPrefix("text/") || mimeType.contains("javascript") ? "utf-8" : nil
-            )
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [
+                    "Content-Type": mimeType,
+                    "Content-Length": String(data.count),
+                    "Access-Control-Allow-Origin": "*",
+                    "Cache-Control": "public, max-age=31536000"
+                ]
+            ) else {
+                throw URLError(.cannotParseResponse)
+            }
             urlSchemeTask.didReceive(response)
             urlSchemeTask.didReceive(data)
             urlSchemeTask.didFinish()
