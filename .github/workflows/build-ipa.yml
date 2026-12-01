@@ -28,7 +28,7 @@ jobs:
             [ -n "$deployment_id" ] || continue
             gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" \
               -f state=inactive \
-              -f description="Obsolete GitHub Pages deployment removed"
+              -f description="Obsolete GitHub Pages deployment removed" || true
             gh api --method DELETE "repos/$GITHUB_REPOSITORY/deployments/$deployment_id" || true
           done
           gh api --method DELETE "repos/$GITHUB_REPOSITORY/environments/github-pages" || true
