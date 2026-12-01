@@ -7,9 +7,9 @@ const ASSETS = [
   { key: "wasm", url: "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/v86.wasm", name: "CPU engine" },
   { key: "bios", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/seabios.bin", name: "system BIOS" },
   { key: "vga", url: "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/vgabios.bin", name: "display BIOS" },
-  { key: "linux", url: "https://copy.sh/v86/images/linux.iso", name: "Linux system image" }
+  { key: "linux", url: "https://i.copy.sh/linux.iso", name: "Linux system image" }
 ];
-const CACHE_NAME = "pocketlinux-assets-v3";
+const CACHE_NAME = "pocketlinux-assets-v4";
 const DB_NAME = "PocketLinuxAssets";
 const $ = (id) => document.getElementById(id);
 let vm = null;
