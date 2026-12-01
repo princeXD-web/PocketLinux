@@ -6,13 +6,21 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
-    runs-on: macos-15
+    # This job only runs shell-based source checks; it does not need macOS/Xcode.
+    # Use Linux so it does not consume scarce macOS build capacity.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Verify native iPad app architecture
+        shell: bash
         run: |
+          set -euo pipefail
           test -f ios/PocketLinux/PocketLinuxApp.swift
           test -f ios/PocketLinux/VirtualMachineManager.swift
           test -f ios/PocketLinux/NativeVMViews.swift
@@ -27,3 +35,4 @@ jobs:
           grep -q 'struct NativeGuestDisplayView: View' ios/PocketLinux/NativeVMViews.swift
           grep -q 'func send(_ key: GuestKey)' ios/PocketLinux/VirtualMachineManager.swift
           grep -q 'PRODUCT_BUNDLE_IDENTIFIER: com.princexd.pocketlinux' ios/project.yml
+          echo "PocketLinux source architecture checks passed."
