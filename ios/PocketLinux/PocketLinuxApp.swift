@@ -95,7 +95,6 @@ struct PocketLinuxRootView: View {
                 .lineSpacing(3)
         }
         .font(.system(size: 34, weight: .bold, design: .rounded))
-        .kerning(-1.1)
         .padding(.top, 18)
     }
 
