@@ -8,10 +8,9 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: PocketLinux/PocketLinuxApp.swift
-      - path: PocketLinux/www
-        type: folder
-        buildPhase: resources
+      - path: PocketLinux
+        excludes:
+          - www/**
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.princexd.pocketlinux
