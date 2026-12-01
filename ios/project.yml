@@ -10,6 +10,7 @@ targets:
     sources:
       - path: PocketLinux/PocketLinuxApp.swift
       - path: PocketLinux/www
+        type: folder
         buildPhase: resources
     settings:
       base:
