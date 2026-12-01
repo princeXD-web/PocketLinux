@@ -30,6 +30,10 @@ The first launch must be online so PocketLinux can download and cache its emulat
 - Performance depends on the iPad. Keep PocketLinux in the foreground while Linux is running.
 - The IPA is built automatically by GitHub Actions; it has not yet been physically tested on an iPad.
 
-## Web version
+## GitHub Pages website
 
-Host this repository on GitHub Pages or another HTTPS static host, then open the URL in Safari. Linux starts automatically. The web version also supports Add to Home Screen.
+The repository includes an automatic GitHub Pages deployment workflow. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. After that, every push to `main` publishes the website automatically.
+
+Website URL: https://princexd-web.github.io/PocketLinux/
+
+Open the URL in Safari. Linux starts automatically. The web version also supports Add to Home Screen. The first launch must be online to download the emulator and Linux image; later launches can use the saved files offline.
