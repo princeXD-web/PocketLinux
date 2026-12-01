@@ -39,7 +39,9 @@ static int connect_unix_socket(const char *path) {
 
 static void make_socket_path(char *destination, size_t capacity,
                              const char *directory, const char *name) {
-    snprintf(destination, capacity, "%s/%s.sock", directory, name);
+    size_t length = directory ? strlen(directory) : 0;
+    const char *separator = length > 0 && directory[length - 1] == '/' ? "" : "/";
+    snprintf(destination, capacity, "%s%s%s.sock", directory ? directory : "", separator, name);
 }
 
 void pocketlinux_start_qemu(const char *qemu_path,
@@ -114,6 +116,7 @@ ssize_t pocketlinux_console_write(int file_descriptor, const char *text) {
 
 void pocketlinux_close_socket(int file_descriptor) {
     if (file_descriptor >= 0) {
+        shutdown(file_descriptor, SHUT_RDWR);
         close(file_descriptor);
     }
 }
