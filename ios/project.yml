@@ -50,3 +50,4 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         CODE_SIGN_STYLE: Manual
         HEADER_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/PocketLinux"
+        SWIFT_OBJC_BRIDGING_HEADER: "$(PROJECT_DIR)/PocketLinux/PocketLinux-Bridging-Header.h"
